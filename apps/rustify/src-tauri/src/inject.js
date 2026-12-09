@@ -274,20 +274,16 @@
       baseStyle.id = 'rustify-base-css';
       baseStyle.textContent = `
         a[href="/download"], [data-testid="upgrade-button"] { display: none !important; }
-        [data-testid="global-nav-bar"], header[data-testid="topbar"] { padding-right: 164px !important; }
+        [data-testid="global-nav-bar"], header[data-testid="topbar"] { padding-right: 156px !important; }
         #rustify-win-controls {
-          position: fixed; top: 0; right: 0; height: 34px;
+          position: fixed; top: 0; right: 0; height: 36px;
           display: flex; align-items: stretch; z-index: 2147483647;
-          background: rgba(18, 18, 18, 0.82);
-          backdrop-filter: blur(8px);
-          border-bottom-left-radius: 8px;
-          border-left: 1px solid rgba(255,255,255,0.08);
-          border-bottom: 1px solid rgba(255,255,255,0.08);
+          background: transparent;
           user-select: none; -webkit-user-select: none;
         }
         #rustify-win-controls button {
-          width: 38px; height: 34px; border: none; margin: 0; padding: 0;
-          background: transparent; color: #c9cdd3;
+          width: 38px; height: 36px; border: none; margin: 0; padding: 0;
+          background: transparent; color: #b3b3b3;
           display: inline-flex; align-items: center; justify-content: center;
           cursor: pointer; outline: none;
           transition: background-color 0.12s ease, color 0.12s ease;

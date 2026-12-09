@@ -307,20 +307,16 @@
         div[class*="notice_"] a[href*="/download"],
         div[class*="mobileAppBanner"] { display: none !important; }
         div[class*="bar_"] div[class*="trailing_"],
-        div[class*="titleBar_"] { padding-right: 162px !important; }
+        div[class*="titleBar_"] { padding-right: 148px !important; }
         #rustcord-win-controls {
-          position: fixed; top: 0; right: 0; height: 34px;
+          position: fixed; top: 0; right: 0; height: 32px;
           display: flex; align-items: stretch; z-index: 2147483647;
-          background: rgba(18, 19, 22, 0.82);
-          backdrop-filter: blur(8px);
-          border-bottom-left-radius: 8px;
-          border-left: 1px solid rgba(255,255,255,0.08);
-          border-bottom: 1px solid rgba(255,255,255,0.08);
+          background: transparent;
           user-select: none; -webkit-user-select: none;
         }
         #rustcord-win-controls button {
-          width: 38px; height: 34px; border: none; margin: 0; padding: 0;
-          background: transparent; color: #c9cdd3;
+          width: 36px; height: 32px; border: none; margin: 0; padding: 0;
+          background: transparent; color: #b5bac1;
           display: inline-flex; align-items: center; justify-content: center;
           cursor: pointer; outline: none;
           transition: background-color 0.12s ease, color 0.12s ease;
@@ -328,7 +324,7 @@
         #rustcord-win-controls button:hover { background-color: rgba(255,255,255,0.1); color: #ffffff; }
         #rustcord-win-controls #rustcord-btn-close:hover { background-color: #da373c; color: #ffffff; }
         #rustcord-quick-menu {
-          position: fixed; top: 40px; right: 8px; width: 256px;
+          position: fixed; top: 36px; right: 8px; width: 256px;
           padding: 8px; border-radius: 12px; z-index: 2147483647;
           background: #1a1b1e; color: #e5e7eb;
           border: 1px solid rgba(255,255,255,0.12);

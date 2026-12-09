@@ -273,20 +273,16 @@
       const baseStyle = document.createElement('style');
       baseStyle.id = 'rusttube-base-css';
       baseStyle.textContent = `
-        ytmusic-nav-bar #right-content, .right-content.ytmusic-nav-bar { padding-right: 164px !important; }
+        ytmusic-nav-bar #right-content, .right-content.ytmusic-nav-bar { padding-right: 156px !important; }
         #rusttube-win-controls {
-          position: fixed; top: 0; right: 0; height: 34px;
+          position: fixed; top: 0; right: 0; height: 36px;
           display: flex; align-items: stretch; z-index: 2147483647;
-          background: rgba(10, 10, 10, 0.84);
-          backdrop-filter: blur(8px);
-          border-bottom-left-radius: 8px;
-          border-left: 1px solid rgba(255,255,255,0.08);
-          border-bottom: 1px solid rgba(255,255,255,0.08);
+          background: transparent;
           user-select: none; -webkit-user-select: none;
         }
         #rusttube-win-controls button {
-          width: 38px; height: 34px; border: none; margin: 0; padding: 0;
-          background: transparent; color: #d1d5db;
+          width: 38px; height: 36px; border: none; margin: 0; padding: 0;
+          background: transparent; color: #aaaaaa;
           display: inline-flex; align-items: center; justify-content: center;
           cursor: pointer; outline: none;
           transition: background-color 0.12s ease, color 0.12s ease;
