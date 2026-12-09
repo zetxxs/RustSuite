@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v1.2.0-5865F2?style=for-the-badge" alt="v1.2.0" />
+  <img src="https://img.shields.io/badge/Version-v1.3.0-5865F2?style=for-the-badge" alt="v1.3.0" />
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Engine-WebView2-0078D7?style=for-the-badge" alt="WebView2" />
@@ -27,15 +27,15 @@
 
 ---
 
-## Descargas — Release unificado [`v1.2.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.2.0)
+## Descargas — Release unificado [`v1.3.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.3.0)
 
 | App | Servicio | Instalador (1 clic) | Portable | Atajos globales | Código |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](apps/rustcord) |
-| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/Rustify_portable.exe) | `Ctrl+Alt+Espacio` / `←` `→` | [`apps/rustify`](apps/rustify) |
-| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustTube_portable.exe) | `Ctrl+Alt+Espacio` / `←` `→` | [`apps/rusttube`](apps/rusttube) |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/Rustify_portable.exe) | `Ctrl+Alt+Espacio` / `←` `→` | [`apps/rustify`](apps/rustify) |
+| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustTube_portable.exe) | `Ctrl+Alt+Espacio` / `←` `→` | [`apps/rusttube`](apps/rusttube) |
 
-> Todas las descargas incluyen verificación en [`SHA256SUMS.txt`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/SHA256SUMS.txt).
+> Todas las descargas incluyen verificación en [`SHA256SUMS.txt`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/SHA256SUMS.txt).
 
 ---
 
@@ -76,7 +76,7 @@
   <img src="docs/images/preview-installers.png" alt="Instaladores animados de RustSuite" width="100%" />
 </p>
 
-1. Descarga el `*Setup.exe` de la app que quieras desde [Releases (`v1.2.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.2.0).
+1. Descarga el `*Setup.exe` de la app que quieras desde [Releases (`v1.3.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.3.0).
 2. Ábrelo con doble clic (**no pide permisos de administrador**).
 3. El instalador extrae el binario en `%LOCALAPPDATA%\RustSuite\<App>\`, crea accesos directos en **Menú Inicio** y **Escritorio** (compatible con OneDrive), configura **Iniciar con Windows** (`--minimized`) y abre la app automáticamente.
 
@@ -89,6 +89,7 @@ Al pulsar `×`, la ventana se oculta en la bandeja del sistema (junto al reloj d
 - **Abrir** la ventana o alternar visibilidad con clic izquierdo.
 - **Controles rápidos:** Silenciar/Ensordecer en Discord, o Play/Pausa/Siguiente/Anterior en Spotify y YouTube Music.
 - **Iniciar con Windows:** activar o desactivar arranque minimizado (`--minimized`).
+- **Control de audio independiente por app:** cada app etiqueta su sesión WASAPI (`SetDisplayName`, `SetIconPath` y `SetGroupingParam` único) para aparecer separada con su nombre e icono en el **Mezclador de volumen clásico (`sndvol.exe`)** (accesible en 1 clic desde la bandeja o el menú `•••`), e incluye su propio control de **Volumen (0–100%) y Silencio persistente** en el menú `•••`.
 - **Buscar actualizaciones:** consulta el último release en GitHub al instante.
 - **Abrir carpeta de configuración (CSS)** y **Salir** por completo de la app.
 

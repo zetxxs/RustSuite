@@ -2965,7 +2965,7 @@ dependencies = [
 
 [[package]]
 name = "rustcord"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2977,6 +2977,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "url",
+ "windows",
  "winreg 0.55.0",
 ]
 

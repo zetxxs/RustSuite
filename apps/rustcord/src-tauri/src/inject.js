@@ -14,6 +14,124 @@
     return Promise.resolve();
   }
 
+  // Independent per-app volume & mute control layered cleanly over HTMLMediaElement
+  const nativeVolDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
+  const nativeMuteDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'muted');
+  const origMediaPlay = HTMLMediaElement.prototype.play;
+  const trackedMedia = new Set();
+  let appVolume = 1.0;
+  let appMuted = false;
+  let audioSaveTimer = null;
+
+  function clampVol(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 1.0;
+    return Math.min(1.0, Math.max(0.0, n));
+  }
+
+  function applyAudioToElement(el) {
+    if (!el) return;
+    trackedMedia.add(el);
+    try {
+      if (nativeVolDesc && nativeVolDesc.get && nativeVolDesc.set) {
+        if (el.__rsSiteVol === undefined) {
+          el.__rsSiteVol = clampVol(nativeVolDesc.get.call(el));
+        }
+        nativeVolDesc.set.call(el, clampVol(el.__rsSiteVol * appVolume));
+      }
+      if (nativeMuteDesc && nativeMuteDesc.get && nativeMuteDesc.set) {
+        if (el.__rsSiteMuted === undefined) {
+          el.__rsSiteMuted = Boolean(nativeMuteDesc.get.call(el));
+        }
+        nativeMuteDesc.set.call(el, appMuted || el.__rsSiteMuted);
+      }
+    } catch (_) {}
+  }
+
+  function applyAudioToAll() {
+    document.querySelectorAll('audio, video').forEach((el) => applyAudioToElement(el));
+    trackedMedia.forEach((el) => {
+      if (!el.isConnected && el.paused) {
+        trackedMedia.delete(el);
+      } else {
+        applyAudioToElement(el);
+      }
+    });
+  }
+
+  try {
+    if (nativeVolDesc && nativeVolDesc.get && nativeVolDesc.set) {
+      Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
+        configurable: true,
+        get() {
+          return this.__rsSiteVol !== undefined ? this.__rsSiteVol : nativeVolDesc.get.call(this);
+        },
+        set(val) {
+          const v = clampVol(val);
+          this.__rsSiteVol = v;
+          trackedMedia.add(this);
+          nativeVolDesc.set.call(this, clampVol(v * appVolume));
+        }
+      });
+    }
+    if (nativeMuteDesc && nativeMuteDesc.get && nativeMuteDesc.set) {
+      Object.defineProperty(HTMLMediaElement.prototype, 'muted', {
+        configurable: true,
+        get() {
+          return this.__rsSiteMuted !== undefined ? this.__rsSiteMuted : nativeMuteDesc.get.call(this);
+        },
+        set(val) {
+          const m = Boolean(val);
+          this.__rsSiteMuted = m;
+          trackedMedia.add(this);
+          nativeMuteDesc.set.call(this, appMuted || m);
+        }
+      });
+    }
+    if (typeof origMediaPlay === 'function') {
+      HTMLMediaElement.prototype.play = function () {
+        applyAudioToElement(this);
+        return origMediaPlay.apply(this, arguments);
+      };
+    }
+  } catch (_) {}
+
+  document.addEventListener('play', (e) => {
+    if (e.target && (e.target.tagName === 'AUDIO' || e.target.tagName === 'VIDEO')) {
+      applyAudioToElement(e.target);
+    }
+  }, true);
+
+  function saveAudioSettingsDebounced() {
+    clearTimeout(audioSaveTimer);
+    audioSaveTimer = setTimeout(() => {
+      invoke('set_audio_settings', { volume: appVolume, muted: appMuted });
+    }, 150);
+  }
+
+  function syncAudioUi() {
+    const slider = document.getElementById('rustcord-audio-slider');
+    const valEl = document.getElementById('rustcord-audio-val');
+    const muteBtn = document.getElementById('rustcord-audio-mute');
+    const pct = Math.round(appVolume * 100);
+    if (slider) slider.value = String(pct);
+    if (valEl) valEl.textContent = appMuted ? 'Silencio' : pct + '%';
+    if (muteBtn) {
+      muteBtn.replaceChildren(makeSvgIcon(appMuted || pct === 0 ? 'muted' : 'vol'));
+      muteBtn.title = appMuted ? 'Activar sonido de RustCord' : 'Silenciar RustCord';
+      muteBtn.setAttribute('aria-label', muteBtn.title);
+    }
+  }
+
+  invoke('get_audio_settings').then((cfg) => {
+    if (cfg && typeof cfg.volume === 'number') {
+      appVolume = clampVol(cfg.volume);
+      appMuted = Boolean(cfg.muted);
+      applyAudioToAll();
+      syncAudioUi();
+    }
+  });
+
   class RustCordNotification extends EventTarget {
     static get permission() { return 'granted'; }
     static requestPermission(cb) {
@@ -100,6 +218,12 @@
       svg.appendChild(svgEl('rect', { x: '1', y: '2.5', width: '6.5', height: '6.5', stroke: 'currentColor', 'stroke-width': '1.1' }));
     } else if (kind === 'close') {
       svg.appendChild(svgEl('path', { d: 'M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5', stroke: 'currentColor', 'stroke-width': '1.2', 'stroke-linecap': 'round' }));
+    } else if (kind === 'vol') {
+      svg.appendChild(svgEl('path', { d: 'M1.5 3.6H3.4L5.8 1.6V8.4L3.4 6.4H1.5V3.6Z', fill: 'currentColor' }));
+      svg.appendChild(svgEl('path', { d: 'M7 3.1C7.8 3.7 8.2 4.3 8.2 5C8.2 5.7 7.8 6.3 7 6.9', stroke: 'currentColor', 'stroke-width': '1.15', 'stroke-linecap': 'round' }));
+    } else if (kind === 'muted') {
+      svg.appendChild(svgEl('path', { d: 'M1.5 3.6H3.4L5.8 1.6V8.4L3.4 6.4H1.5V3.6Z', fill: 'currentColor' }));
+      svg.appendChild(svgEl('path', { d: 'M6.8 3.4L9 6.6M9 3.4L6.8 6.6', stroke: '#f38688', 'stroke-width': '1.2', 'stroke-linecap': 'round' }));
     }
     return svg;
   }
@@ -174,6 +298,7 @@
         if (span) span.textContent = (enabled ? '✓ ' : '') + 'Iniciar con Windows';
       });
     }
+    syncAudioUi();
     menu.style.display = 'flex';
   }
 
@@ -249,8 +374,54 @@
 
       const header = document.createElement('div');
       header.className = 'rustsuite-menu-head';
-      header.textContent = 'RustCord v1.2.0';
+      header.textContent = 'RustCord v1.3.0';
       menu.appendChild(header);
+
+      const audioRow = document.createElement('div');
+      audioRow.className = 'rustsuite-audio-row';
+      audioRow.addEventListener('click', (e) => e.stopPropagation());
+
+      const muteBtn = document.createElement('button');
+      muteBtn.id = 'rustcord-audio-mute';
+      muteBtn.type = 'button';
+      muteBtn.className = 'rustsuite-audio-mute';
+      muteBtn.appendChild(makeSvgIcon('vol'));
+      muteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        appMuted = !appMuted;
+        applyAudioToAll();
+        syncAudioUi();
+        saveAudioSettingsDebounced();
+      });
+
+      const slider = document.createElement('input');
+      slider.id = 'rustcord-audio-slider';
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '100';
+      slider.step = '1';
+      slider.value = String(Math.round(appVolume * 100));
+      slider.className = 'rustsuite-audio-slider';
+      slider.addEventListener('input', (e) => {
+        e.stopPropagation();
+        appVolume = clampVol(Number(slider.value) / 100);
+        if (appVolume > 0 && appMuted) appMuted = false;
+        applyAudioToAll();
+        syncAudioUi();
+        saveAudioSettingsDebounced();
+      });
+
+      const valEl = document.createElement('span');
+      valEl.id = 'rustcord-audio-val';
+      valEl.className = 'rustsuite-audio-val';
+      valEl.textContent = Math.round(appVolume * 100) + '%';
+
+      audioRow.appendChild(muteBtn);
+      audioRow.appendChild(slider);
+      audioRow.appendChild(valEl);
+      menu.appendChild(audioRow);
+      syncAudioUi();
+      menu.appendChild(makeSep());
 
       menu.appendChild(makeMenuItem('Silenciar micrófono', 'Ctrl+Shift+M', () => window.__rustcord_toggle_mute?.()));
       menu.appendChild(makeMenuItem('Ensordecer', 'Ctrl+Shift+D', () => window.__rustcord_toggle_deafen?.()));
@@ -265,6 +436,7 @@
       menu.appendChild(makeMenuItem('Buscar actualizaciones', '', () => invoke('check_updates_now')));
       menu.appendChild(makeMenuItem('Recargar Discord', '', () => window.location.reload()));
       menu.appendChild(makeMenuItem('Abrir carpeta CSS', '', () => invoke('open_config_dir')));
+      menu.appendChild(makeMenuItem('Mezclador de volumen (Windows)', '', () => invoke('open_volume_mixer')));
       menu.appendChild(makeSep());
       menu.appendChild(makeMenuItem('Salir completamente', '', () => invoke('app_quit'), true));
 
@@ -347,6 +519,22 @@
         .rustsuite-menu-item.danger:hover { background: #da373c; color: #ffffff; }
         .rustsuite-menu-hint { font-size: 11px; opacity: 0.72; }
         .rustsuite-menu-sep { height: 1px; background: rgba(255,255,255,0.08); margin: 4px 6px; }
+        .rustsuite-audio-row {
+          display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+          border-radius: 8px; background: rgba(255,255,255,0.04); margin: 2px 2px 4px;
+        }
+        .rustsuite-audio-mute {
+          width: 26px; height: 26px; border: none; border-radius: 6px; padding: 0;
+          background: rgba(255,255,255,0.08); color: #e5e7eb; cursor: pointer;
+          display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .rustsuite-audio-mute:hover { background: #5865f2; color: #ffffff; }
+        .rustsuite-audio-slider {
+          flex: 1; min-width: 0; height: 4px; accent-color: #5865f2; cursor: pointer;
+        }
+        .rustsuite-audio-val {
+          min-width: 44px; text-align: right; font-size: 11px; color: #b5bac1; font-variant-numeric: tabular-nums;
+        }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -371,6 +559,7 @@
     mountWindowControls();
     setupTopDragArea();
     syncTitle();
+    applyAudioToAll();
   }
 
   if (document.readyState === 'loading') {

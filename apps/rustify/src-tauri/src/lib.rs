@@ -1,3 +1,4 @@
+mod audio;
 mod updater;
 
 use serde::{Deserialize, Serialize};
@@ -18,6 +19,14 @@ const TRAY_ID: &str = "main-tray";
 const APP_FOLDER: &str = "Rustify";
 const LEGACY_CONFIG_ID: &str = "com.zetxxs.rustify";
 const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+#[cfg(windows)]
+const APP_AUDIO_GROUP_GUID: audio::GUID = audio::GUID::from_values(
+    0x8B7D4A10,
+    0x1C2E,
+    0x4F9A,
+    [0x9D, 0x02, 0x52, 0x55, 0x53, 0x54, 0x49, 0x46],
+);
 
 #[derive(Debug, Serialize, Deserialize)]
 struct WindowGeometry {
@@ -42,6 +51,10 @@ fn default_update_repo() -> String {
     updater::DEFAULT_UPDATE_REPO.to_string()
 }
 
+fn default_volume() -> f32 {
+    1.0
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 struct AppConfig {
     autostart_initialized: bool,
@@ -49,6 +62,16 @@ struct AppConfig {
     auto_update: bool,
     #[serde(default = "default_update_repo")]
     update_repo: String,
+    #[serde(default = "default_volume")]
+    volume: f32,
+    #[serde(default)]
+    muted: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct AudioSettings {
+    volume: f32,
+    muted: bool,
 }
 
 impl Default for AppConfig {
@@ -57,6 +80,8 @@ impl Default for AppConfig {
             autostart_initialized: false,
             auto_update: true,
             update_repo: default_update_repo(),
+            volume: 1.0,
+            muted: false,
         }
     }
 }
@@ -368,6 +393,40 @@ fn open_config_dir(app: AppHandle) {
 }
 
 #[tauri::command]
+fn get_audio_settings(app: AppHandle) -> AudioSettings {
+    let cfg = config_dir(&app)
+        .and_then(|d| fs::read_to_string(d.join("config.json")).ok())
+        .and_then(|raw| serde_json::from_str::<AppConfig>(&raw).ok())
+        .unwrap_or_default();
+    AudioSettings {
+        volume: cfg.volume.clamp(0.0, 1.0),
+        muted: cfg.muted,
+    }
+}
+
+#[tauri::command]
+fn set_audio_settings(app: AppHandle, volume: f32, muted: bool) {
+    let Some(dir) = config_dir(&app) else {
+        return;
+    };
+    let cfg_path = dir.join("config.json");
+    let mut cfg: AppConfig = fs::read_to_string(&cfg_path)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default();
+    cfg.volume = volume.clamp(0.0, 1.0);
+    cfg.muted = muted;
+    if let Ok(json) = serde_json::to_string_pretty(&cfg) {
+        let _ = fs::write(&cfg_path, json);
+    }
+}
+
+#[tauri::command]
+fn open_volume_mixer() {
+    audio::open_classic_volume_mixer();
+}
+
+#[tauri::command]
 fn app_quit(app: AppHandle) {
     save_window_state(&app);
     app.exit(0);
@@ -420,6 +479,13 @@ fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
+    let open_mixer_item = MenuItem::with_id(
+        app,
+        "open_mixer",
+        "Mezclador de volumen (Windows)",
+        true,
+        None::<&str>,
+    )?;
     let quit_item = MenuItem::with_id(app, "quit", "Salir de Rustify", true, None::<&str>)?;
 
     let sep1 = PredefinedMenuItem::separator(app)?;
@@ -439,6 +505,7 @@ fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
             &check_updates_item,
             &reload_item,
             &open_config_item,
+            &open_mixer_item,
             &sep3,
             &quit_item,
         ],
@@ -501,6 +568,9 @@ fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
                         .opener()
                         .open_path(dir.to_string_lossy().to_string(), None::<&str>);
                 }
+            }
+            "open_mixer" => {
+                audio::open_classic_volume_mixer();
             }
             "quit" => {
                 save_window_state(app);
@@ -589,6 +659,9 @@ pub fn run() {
             toggle_autostart,
             check_updates_now,
             open_config_dir,
+            get_audio_settings,
+            set_audio_settings,
+            open_volume_mixer,
             app_quit
         ])
         .setup(|app| {
@@ -663,6 +736,8 @@ pub fn run() {
 
             setup_tray(handle, cfg.update_repo.clone())?;
             setup_global_shortcuts(handle);
+            #[cfg(windows)]
+            audio::spawn_audio_session_tagger("Rustify", APP_AUDIO_GROUP_GUID);
             if cfg.auto_update {
                 updater::spawn_periodic_update_checker(handle.clone(), cfg.update_repo);
             }
