@@ -1,0 +1,561 @@
+mod updater;
+
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::webview::NewWindowResponse;
+use tauri::{AppHandle, Manager, Theme, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+use url::Url;
+
+const DISCORD_URL: &str = "https://discord.com/app";
+const TRAY_ID: &str = "main-tray";
+
+const DEFAULT_CUSTOM_CSS: &str = r#"/* RustCord - CSS Personalizado
+ * Añade aquí tus reglas CSS para personalizar la apariencia de Discord.
+ * Guarda este archivo y pulsa "Recargar Discord" desde el icono de la bandeja del sistema.
+ */
+"#;
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_update_repo() -> String {
+    updater::DEFAULT_UPDATE_REPO.to_string()
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct AppConfig {
+    autostart_initialized: bool,
+    #[serde(default = "default_true")]
+    auto_update: bool,
+    #[serde(default = "default_update_repo")]
+    update_repo: String,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            autostart_initialized: false,
+            auto_update: true,
+            update_repo: default_update_repo(),
+        }
+    }
+}
+
+fn config_dir(app: &AppHandle) -> Option<PathBuf> {
+    let dir = app.path().app_config_dir().ok()?;
+    if !dir.exists() {
+        let _ = fs::create_dir_all(&dir);
+    }
+    Some(dir)
+}
+
+fn ensure_config_files(app: &AppHandle) -> AppConfig {
+    let Some(dir) = config_dir(app) else {
+        return AppConfig::default();
+    };
+
+    let custom_css_path = dir.join("custom.css");
+    if !custom_css_path.exists() {
+        let _ = fs::write(&custom_css_path, DEFAULT_CUSTOM_CSS);
+    }
+
+    let cfg_path = dir.join("config.json");
+    let mut cfg: AppConfig = fs::read_to_string(&cfg_path)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default();
+
+    if !cfg.autostart_initialized {
+        let _ = app.autolaunch().enable();
+        cfg.autostart_initialized = true;
+    } else if app.autolaunch().is_enabled().unwrap_or(false) {
+        // Keep HKCU Run pointing to the current executable path (e.g. after installer updates)
+        let _ = app.autolaunch().enable();
+    }
+
+    if let Ok(json) = serde_json::to_string_pretty(&cfg) {
+        let _ = fs::write(&cfg_path, json);
+    }
+
+    cfg
+}
+
+#[cfg(windows)]
+fn handle_uninstall_if_requested() {
+    if !std::env::args().any(|a| a == "--uninstall") {
+        return;
+    }
+
+    use std::os::windows::process::CommandExt;
+    use winreg::enums::{HKEY_CURRENT_USER, KEY_SET_VALUE};
+    use winreg::RegKey;
+
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    if let Ok(run_key) = hkcu.open_subkey_with_flags(
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+        KEY_SET_VALUE,
+    ) {
+        let _ = run_key.delete_value("RustCord");
+    }
+    let _ = hkcu.delete_subkey_all("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\RustCord");
+
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        let start_lnk =
+            PathBuf::from(appdata).join("Microsoft\\Windows\\Start Menu\\Programs\\RustCord.lnk");
+        let _ = fs::remove_file(start_lnk);
+    }
+    for env_key in ["USERPROFILE", "OneDrive", "OneDriveConsumer"] {
+        if let Ok(base) = std::env::var(env_key) {
+            let _ = fs::remove_file(PathBuf::from(base).join("Desktop\\RustCord.lnk"));
+        }
+    }
+
+    if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
+        let install_dir = PathBuf::from(local_appdata).join("RustCord");
+        let cmd_str = format!(
+            "ping 127.0.0.1 -n 3 >NUL & rmdir /S /Q \"{}\"",
+            install_dir.to_string_lossy()
+        );
+        let _ = std::process::Command::new("cmd.exe")
+            .args(["/C", &cmd_str])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
+    }
+
+    std::process::exit(0);
+}
+
+#[cfg(not(windows))]
+fn handle_uninstall_if_requested() {}
+
+fn show_and_focus_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+fn is_allowed_host(host: &str, allowed: &[&str]) -> bool {
+    let host = host.to_ascii_lowercase();
+    allowed.iter().any(|domain| {
+        host == *domain || host.ends_with(&format!(".{domain}"))
+    })
+}
+
+fn is_internal_url(url: &Url) -> bool {
+    match url.scheme() {
+        "about" | "blob" | "data" | "tauri" => return true,
+        "http" | "https" => {}
+        _ => return false,
+    }
+
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+
+    is_allowed_host(
+        host,
+        &[
+            "discord.com",
+            "discordapp.com",
+            "discordapp.net",
+            "hcaptcha.com",
+            "challenges.cloudflare.com",
+            "stripe.com",
+            "accounts.google.com",
+            "appleid.apple.com",
+        ],
+    )
+}
+
+fn is_popup_allowed(url: &Url) -> bool {
+    match url.scheme() {
+        "about" | "blob" | "data" => return true,
+        "http" | "https" => {}
+        _ => return false,
+    }
+
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+
+    is_allowed_host(
+        host,
+        &[
+            "discord.com",
+            "discordapp.com",
+            "hcaptcha.com",
+            "challenges.cloudflare.com",
+            "stripe.com",
+            "accounts.google.com",
+            "appleid.apple.com",
+        ],
+    )
+}
+
+fn format_tray_tooltip(title: &str) -> String {
+    let trimmed = title.trim();
+    if let Some(rest) = trimmed.strip_prefix('(') {
+        if let Some((count, _)) = rest.split_once(')') {
+            if !count.is_empty() && count.chars().all(|c| c.is_ascii_digit()) {
+                return format!("RustCord — ({count}) mensajes sin leer");
+            }
+        }
+    }
+    if trimmed.starts_with('•') {
+        return "RustCord — Actividad sin leer".to_string();
+    }
+    "RustCord".to_string()
+}
+
+#[tauri::command]
+fn notify_discord(app: AppHandle, window: WebviewWindow, title: String, body: String) {
+    let clean_title = if title.trim().is_empty() {
+        "Discord".to_string()
+    } else {
+        title
+    };
+
+    let mut builder = app.notification().builder().title(&clean_title);
+    if !body.trim().is_empty() {
+        builder = builder.body(&body);
+    }
+    let _ = builder.show();
+
+    if !window.is_focused().unwrap_or(false) {
+        let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
+    }
+}
+
+#[tauri::command]
+fn update_title_badge(app: AppHandle, title: String) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let tooltip = format_tray_tooltip(&title);
+        let _ = tray.set_tooltip(Some(tooltip));
+    }
+}
+
+#[tauri::command]
+fn get_custom_css(app: AppHandle) -> String {
+    let Some(dir) = config_dir(&app) else {
+        return String::new();
+    };
+    fs::read_to_string(dir.join("custom.css")).unwrap_or_default()
+}
+
+#[tauri::command]
+fn win_minimize(window: WebviewWindow) {
+    let _ = window.minimize();
+}
+
+#[tauri::command]
+fn win_toggle_maximize(window: WebviewWindow) -> bool {
+    let is_max = window.is_maximized().unwrap_or(false);
+    if is_max {
+        let _ = window.unmaximize();
+        false
+    } else {
+        let _ = window.maximize();
+        true
+    }
+}
+
+#[tauri::command]
+fn win_is_maximized(window: WebviewWindow) -> bool {
+    window.is_maximized().unwrap_or(false)
+}
+
+#[tauri::command]
+fn win_close(window: WebviewWindow) {
+    let _ = window.hide();
+}
+
+#[tauri::command]
+fn win_start_dragging(window: WebviewWindow) {
+    let _ = window.start_dragging();
+}
+
+fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
+    let show_item = MenuItem::with_id(app, "show", "Abrir RustCord", true, None::<&str>)?;
+    let mute_item = MenuItem::with_id(
+        app,
+        "mute",
+        "Silenciar micrófono (Ctrl+Shift+M)",
+        true,
+        None::<&str>,
+    )?;
+    let deafen_item = MenuItem::with_id(
+        app,
+        "deafen",
+        "Ensordecer (Ctrl+Shift+D)",
+        true,
+        None::<&str>,
+    )?;
+    let autostart_enabled = app.autolaunch().is_enabled().unwrap_or(false);
+    let autostart_item = CheckMenuItem::with_id(
+        app,
+        "autostart",
+        "Iniciar con Windows",
+        true,
+        autostart_enabled,
+        None::<&str>,
+    )?;
+    let check_updates_item = MenuItem::with_id(
+        app,
+        "check_updates",
+        "Buscar actualizaciones",
+        true,
+        None::<&str>,
+    )?;
+    let reload_item = MenuItem::with_id(app, "reload", "Recargar Discord", true, None::<&str>)?;
+    let open_config_item = MenuItem::with_id(
+        app,
+        "open_config",
+        "Abrir carpeta de configuración (CSS)",
+        true,
+        None::<&str>,
+    )?;
+    let quit_item = MenuItem::with_id(app, "quit", "Salir de RustCord", true, None::<&str>)?;
+
+    let sep1 = PredefinedMenuItem::separator(app)?;
+    let sep2 = PredefinedMenuItem::separator(app)?;
+    let sep3 = PredefinedMenuItem::separator(app)?;
+
+    let menu = Menu::with_items(
+        app,
+        &[
+            &show_item,
+            &sep1,
+            &mute_item,
+            &deafen_item,
+            &sep2,
+            &autostart_item,
+            &check_updates_item,
+            &reload_item,
+            &open_config_item,
+            &sep3,
+            &quit_item,
+        ],
+    )?;
+
+    let autostart_menu_handle = autostart_item.clone();
+    let icon = app
+        .default_window_icon()
+        .cloned()
+        .expect("default window icon must exist");
+
+    TrayIconBuilder::with_id(TRAY_ID)
+        .icon(icon)
+        .tooltip("RustCord")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(move |app, event| match event.id.as_ref() {
+            "show" => show_and_focus_main(app),
+            "mute" => {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.eval("window.__rustcord_toggle_mute?.()");
+                }
+            }
+            "deafen" => {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.eval("window.__rustcord_toggle_deafen?.()");
+                }
+            }
+            "autostart" => {
+                let current = app.autolaunch().is_enabled().unwrap_or(false);
+                let res = if current {
+                    app.autolaunch().disable()
+                } else {
+                    app.autolaunch().enable()
+                };
+                if res.is_ok() {
+                    let _ = autostart_menu_handle.set_checked(!current);
+                }
+            }
+            "check_updates" => {
+                let app_handle = app.clone();
+                let repo = update_repo.clone();
+                std::thread::spawn(move || {
+                    updater::check_for_updates(app_handle, repo, true);
+                });
+            }
+            "reload" => {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.eval("window.location.reload()");
+                }
+            }
+            "open_config" => {
+                if let Some(dir) = config_dir(app) {
+                    let _ = app.opener().open_path(dir.to_string_lossy().to_string(), None::<&str>);
+                }
+            }
+            "quit" => {
+                let _ = app.save_window_state(StateFlags::all() - StateFlags::VISIBLE);
+                app.exit(0);
+            }
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                let app = tray.app_handle();
+                if let Some(window) = app.get_webview_window("main") {
+                    let visible = window.is_visible().unwrap_or(false);
+                    let minimized = window.is_minimized().unwrap_or(false);
+                    let focused = window.is_focused().unwrap_or(false);
+                    if !visible || minimized {
+                        show_and_focus_main(app);
+                    } else if focused {
+                        let _ = window.hide();
+                    } else {
+                        let _ = window.set_focus();
+                    }
+                }
+            }
+        })
+        .build(app)?;
+
+    Ok(())
+}
+
+fn setup_global_shortcuts(app: &AppHandle) {
+    if let Err(err) = app.plugin(tauri_plugin_global_shortcut::Builder::new().build()) {
+        eprintln!("Warning: could not initialize global shortcut plugin: {err}");
+        return;
+    }
+
+    if let Err(err) = app
+        .global_shortcut()
+        .on_shortcut("ctrl+shift+m", |app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.eval("window.__rustcord_toggle_mute?.()");
+                }
+            }
+        })
+    {
+        eprintln!("Warning: could not register ctrl+shift+m shortcut: {err}");
+    }
+
+    if let Err(err) = app
+        .global_shortcut()
+        .on_shortcut("ctrl+shift+d", |app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.eval("window.__rustcord_toggle_deafen?.()");
+                }
+            }
+        })
+    {
+        eprintln!("Warning: could not register ctrl+shift+d shortcut: {err}");
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    handle_uninstall_if_requested();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            show_and_focus_main(app);
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec!["--minimized"]),
+        ))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
+                .build(),
+        )
+        .invoke_handler(tauri::generate_handler![
+            notify_discord,
+            update_title_badge,
+            get_custom_css,
+            win_minimize,
+            win_toggle_maximize,
+            win_is_maximized,
+            win_close,
+            win_start_dragging
+        ])
+        .setup(|app| {
+            let handle = app.handle();
+            let cfg = ensure_config_files(handle);
+
+            let start_minimized = std::env::args().any(|arg| arg == "--minimized");
+            let discord_url: Url = DISCORD_URL.parse().expect("valid Discord URL");
+
+            let nav_app = handle.clone();
+            let new_win_app = handle.clone();
+
+            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(discord_url))
+                .title("RustCord")
+                .inner_size(1280.0, 800.0)
+                .min_inner_size(800.0, 560.0)
+                .center()
+                .decorations(false)
+                .resizable(true)
+                .shadow(true)
+                .theme(Some(Theme::Dark))
+                .background_color(tauri::window::Color(30, 31, 34, 255))
+                .visible(!start_minimized)
+                .initialization_script(include_str!("inject.js"))
+                .on_navigation(move |url| {
+                    if is_internal_url(url) {
+                        true
+                    } else {
+                        if matches!(url.scheme(), "http" | "https") {
+                            let _ = nav_app.opener().open_url(url.as_str(), None::<&str>);
+                        }
+                        false
+                    }
+                })
+                .on_new_window(move |url, _features| {
+                    if is_popup_allowed(&url) {
+                        NewWindowResponse::Allow
+                    } else {
+                        if matches!(url.scheme(), "http" | "https") {
+                            let _ = new_win_app.opener().open_url(url.as_str(), None::<&str>);
+                        }
+                        NewWindowResponse::Deny
+                    }
+                })
+                .build()?;
+
+            let close_window = window.clone();
+            window.on_window_event(move |event| {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = close_window.hide();
+                }
+            });
+
+            setup_tray(handle, cfg.update_repo.clone())?;
+            setup_global_shortcuts(handle);
+            if cfg.auto_update {
+                updater::spawn_periodic_update_checker(handle.clone(), cfg.update_repo);
+            }
+
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running RustCord");
+}
