@@ -13,6 +13,8 @@ pub const DEFAULT_UPDATE_REPO: &str = "zetxxs/RustSuite";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const CREATE_NO_WINDOW: u32 = 0x08000000;
+const DETACHED_PROCESS: u32 = 0x00000008;
+const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
 static UPDATE_IN_PROGRESS: AtomicBool = AtomicBool::new(false);
 
 struct UpdateGuard;
@@ -203,7 +205,7 @@ pub fn check_for_updates(app: AppHandle, repo: String, notify_if_current: bool) 
 
     notify(
         &app,
-        "Actualización de RustTube disponible",
+        "Actualización de RustTube Music disponible",
         &format!(
             "Descargando {}… La app se actualizará automáticamente.",
             info.tag
@@ -265,12 +267,19 @@ pub fn check_for_updates(app: AppHandle, repo: String, notify_if_current: bool) 
         }
     }
 
-    let _ = Command::new(&installer_path).spawn();
+    if Command::new(&installer_path)
+        .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+        .spawn()
+        .is_ok()
+    {
+        thread::sleep(Duration::from_millis(300));
+        app.exit(0);
+    }
 }
 
 pub fn spawn_periodic_update_checker(app: AppHandle, repo: String) {
     thread::spawn(move || {
-        thread::sleep(Duration::from_secs(6));
+        thread::sleep(Duration::from_secs(2));
         loop {
             check_for_updates(app.clone(), repo.clone(), false);
             thread::sleep(Duration::from_secs(6 * 60 * 60));
@@ -284,11 +293,11 @@ mod tests {
 
     #[test]
     fn compares_semver_tags_correctly() {
-        assert!(is_newer_version("v1.2.0", "1.1.0"));
-        assert!(is_newer_version("rusttube-v1.2.0", "1.1.0"));
-        assert!(!is_newer_version("v1.1.0", "1.1.0"));
-        assert!(!is_newer_version("rusttube-v1.1.0", "1.1.0"));
-        assert!(!is_newer_version("v1.0.9", "1.1.0"));
+        assert!(is_newer_version("v1.3.0", "1.2.0"));
+        assert!(is_newer_version("rusttube-v1.3.0", "1.2.0"));
+        assert!(!is_newer_version("v1.2.0", "1.2.0"));
+        assert!(!is_newer_version("rusttube-v1.2.0", "1.2.0"));
+        assert!(!is_newer_version("v1.1.9", "1.2.0"));
     }
 
     #[test]

@@ -171,8 +171,8 @@
       const btnMenu = document.createElement('button');
       btnMenu.id = 'rusttube-btn-menu';
       btnMenu.type = 'button';
-      btnMenu.title = 'Menú RustTube';
-      btnMenu.setAttribute('aria-label', 'Menú RustTube');
+      btnMenu.title = 'Menú RustTube Music';
+      btnMenu.setAttribute('aria-label', 'Menú RustTube Music');
       btnMenu.appendChild(makeSvgIcon('menu'));
       btnMenu.addEventListener('click', (e) => { e.stopPropagation(); toggleQuickMenu(); });
 
@@ -221,7 +221,7 @@
 
       const header = document.createElement('div');
       header.className = 'rustsuite-menu-head';
-      header.textContent = 'RustTube v1.1.0';
+      header.textContent = 'RustTube Music v1.2.0';
       menu.appendChild(header);
 
       menu.appendChild(makeMenuItem('Reproducir / Pausar', 'Ctrl+Alt+Espacio', () => window.__rusttube_play_pause?.()));

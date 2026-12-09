@@ -249,7 +249,7 @@
 
       const header = document.createElement('div');
       header.className = 'rustsuite-menu-head';
-      header.textContent = 'RustCord v1.1.0';
+      header.textContent = 'RustCord v1.2.0';
       menu.appendChild(header);
 
       menu.appendChild(makeMenuItem('Silenciar micrófono', 'Ctrl+Shift+M', () => window.__rustcord_toggle_mute?.()));

@@ -35,7 +35,7 @@ fn emit_progress(app: &AppHandle, percent: u8, es: &str, en: &str) {
 fn install_dir() -> Result<PathBuf, String> {
     let local = std::env::var("LOCALAPPDATA")
         .map_err(|_| "No se encontró LOCALAPPDATA en el sistema.".to_string())?;
-    Ok(PathBuf::from(local).join("RustCord"))
+    Ok(PathBuf::from(local).join("RustSuite").join("RustCord"))
 }
 
 fn create_shortcuts(exe_path: &PathBuf, dir_path: &PathBuf) {
@@ -163,19 +163,17 @@ fn configure_registry_and_config(exe_path: &PathBuf, dir_path: &PathBuf) -> Resu
         )
         .map_err(|e| format!("No se pudo escribir la entrada de desinstalación: {e}"))?;
     let _ = uninst_key.set_value("DisplayName", &"RustCord");
-    let _ = uninst_key.set_value("DisplayVersion", &"1.1.0");
+    let _ = uninst_key.set_value("DisplayVersion", &"1.2.0");
     let _ = uninst_key.set_value("Publisher", &"zetxxs");
     let _ = uninst_key.set_value("InstallLocation", &dir_str);
     let _ = uninst_key.set_value("DisplayIcon", &format!("{exe_str},0"));
     let _ = uninst_key.set_value("UninstallString", &format!("\"{exe_str}\" --uninstall"));
     let _ = uninst_key.set_value("NoModify", &1u32);
     let _ = uninst_key.set_value("NoRepair", &1u32);
-    let _ = uninst_key.set_value("EstimatedSize", &5200u32);
+    let _ = uninst_key.set_value("EstimatedSize", &5300u32);
 
-    if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-        let cfg_dir = PathBuf::from(local_appdata).join("com.zetxxs.rustcord");
-        let _ = fs::create_dir_all(&cfg_dir);
-        let cfg_path = cfg_dir.join("config.json");
+    let cfg_path = dir_path.join("config.json");
+    if !cfg_path.exists() {
         let _ = fs::write(
             &cfg_path,
             "{\n  \"autostart_initialized\": true,\n  \"auto_update\": true,\n  \"update_repo\": \"zetxxs/RustSuite\"\n}",
@@ -246,8 +244,13 @@ fn perform_install(app: &AppHandle) -> Result<(), String> {
     );
     thread::sleep(Duration::from_millis(650));
 
-    let _ = Command::new(&exe_path).spawn();
-    thread::sleep(Duration::from_millis(300));
+    const LAUNCH_FLAGS: u32 = 0x08000000 | 0x00000008 | 0x00000200;
+    let exe_launch = exe_path.to_string_lossy().to_string();
+    let _ = Command::new("cmd.exe")
+        .args(["/C", "start", "", &exe_launch])
+        .creation_flags(LAUNCH_FLAGS)
+        .spawn();
+    thread::sleep(Duration::from_millis(450));
     app.exit(0);
 
     Ok(())

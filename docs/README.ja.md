@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="images/banner.png" alt="RustSuite Banner" width="100%" />
 </p>
 
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v1.1.0-5865F2?style=for-the-badge" alt="v1.1.0" />
+  <img src="https://img.shields.io/badge/Version-v1.2.0-5865F2?style=for-the-badge" alt="v1.2.0" />
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue?style=for-the-badge" alt="GPL-3.0-or-later" />
@@ -26,13 +26,13 @@
 
 ---
 
-## ダウンロード — 統合リリース [`v1.1.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.1.0)
+## ダウンロード — 統合リリース [`v1.2.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.2.0)
 
 | アプリ | サービス | インストーラー | ポータブル版 | グローバルショートカット | ソース |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
-| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/Rustify_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) |
-| **RustTube** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustTube_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/Rustify_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) |
+| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.2.0/RustTube_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
 
 ---
 
@@ -46,7 +46,7 @@
 
 ## インストールと使い方
 
-1. [Releases (`v1.1.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.1.0) から `*Setup.exe` をダウンロードして実行します（**管理者権限は不要**）。
+1. [Releases (`v1.2.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.2.0) から `*Setup.exe` をダウンロードして実行します（**管理者権限は不要**）。
 2. スタートメニュー・デスクトップ（OneDrive 対応）へのショートカット作成と Windows 自動起動（`--minimized`）が自動設定されます。
 3. **システムトレイ（`^`）:** `×` で閉じるとトレイに最小化され、通話や音楽が途切れません。アイコンを右クリックしてアップデート確認や `custom.css` 編集、完全終了が行えます。
 

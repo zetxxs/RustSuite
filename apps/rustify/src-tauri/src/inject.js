@@ -221,7 +221,7 @@
 
       const header = document.createElement('div');
       header.className = 'rustsuite-menu-head';
-      header.textContent = 'Rustify v1.1.0';
+      header.textContent = 'Rustify v1.2.0';
       menu.appendChild(header);
 
       menu.appendChild(makeMenuItem('Reproducir / Pausar', 'Ctrl+Alt+Espacio', () => window.__rustify_play_pause?.()));

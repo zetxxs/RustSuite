@@ -35,7 +35,7 @@ fn emit_progress(app: &AppHandle, percent: u8, es: &str, en: &str) {
 fn install_dir() -> Result<PathBuf, String> {
     let local = std::env::var("LOCALAPPDATA")
         .map_err(|_| "No se encontró LOCALAPPDATA en el sistema.".to_string())?;
-    Ok(PathBuf::from(local).join("RustTube"))
+    Ok(PathBuf::from(local).join("RustSuite").join("RustTubeMusic"))
 }
 
 fn create_shortcuts(exe_path: &PathBuf, dir_path: &PathBuf) {
@@ -53,8 +53,14 @@ $programsDir = [Environment]::GetFolderPath('Programs')
 $desktopDir = [Environment]::GetFolderPath('Desktop')
 
 $targets = @()
-if ($programsDir) {{ $targets += (Join-Path $programsDir 'RustTube.lnk') }}
-if ($desktopDir) {{ $targets += (Join-Path $desktopDir 'RustTube.lnk') }}
+if ($programsDir) {{
+  Remove-Item (Join-Path $programsDir 'RustTube.lnk') -Force -ErrorAction SilentlyContinue
+  $targets += (Join-Path $programsDir 'RustTube Music.lnk')
+}}
+if ($desktopDir) {{
+  Remove-Item (Join-Path $desktopDir 'RustTube.lnk') -Force -ErrorAction SilentlyContinue
+  $targets += (Join-Path $desktopDir 'RustTube Music.lnk')
+}}
 
 foreach ($lnkPath in $targets) {{
   $parent = Split-Path -Parent $lnkPath
@@ -63,7 +69,7 @@ foreach ($lnkPath in $targets) {{
   $s.TargetPath = $exe
   $s.WorkingDirectory = $dir
   $s.IconLocation = "$exe,0"
-  $s.Description = 'RustTube - Cliente ligero de YouTube Music'
+  $s.Description = 'RustTube Music - Cliente ligero de YouTube Music'
   $s.Save()
 }}
 
@@ -152,30 +158,30 @@ fn configure_registry_and_config(exe_path: &PathBuf, dir_path: &PathBuf) -> Resu
             KEY_SET_VALUE,
         )
         .map_err(|e| format!("No se pudo escribir Run en el registro: {e}"))?;
+    let _ = run_key.delete_value("RustTube");
     run_key
-        .set_value("RustTube", &format!("\"{exe_str}\" --minimized"))
+        .set_value("RustTubeMusic", &format!("\"{exe_str}\" --minimized"))
         .map_err(|e| format!("No se pudo registrar el inicio automático: {e}"))?;
 
+    let _ = hkcu.delete_subkey_all("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\RustTube");
     let (uninst_key, _) = hkcu
         .create_subkey_with_flags(
-            "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\RustTube",
+            "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\RustTubeMusic",
             KEY_SET_VALUE,
         )
         .map_err(|e| format!("No se pudo escribir la entrada de desinstalación: {e}"))?;
-    let _ = uninst_key.set_value("DisplayName", &"RustTube");
-    let _ = uninst_key.set_value("DisplayVersion", &"1.1.0");
+    let _ = uninst_key.set_value("DisplayName", &"RustTube Music");
+    let _ = uninst_key.set_value("DisplayVersion", &"1.2.0");
     let _ = uninst_key.set_value("Publisher", &"zetxxs");
     let _ = uninst_key.set_value("InstallLocation", &dir_str);
     let _ = uninst_key.set_value("DisplayIcon", &format!("{exe_str},0"));
     let _ = uninst_key.set_value("UninstallString", &format!("\"{exe_str}\" --uninstall"));
     let _ = uninst_key.set_value("NoModify", &1u32);
     let _ = uninst_key.set_value("NoRepair", &1u32);
-    let _ = uninst_key.set_value("EstimatedSize", &5200u32);
+    let _ = uninst_key.set_value("EstimatedSize", &5300u32);
 
-    if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-        let cfg_dir = PathBuf::from(local_appdata).join("com.zetxxs.rusttube");
-        let _ = fs::create_dir_all(&cfg_dir);
-        let cfg_path = cfg_dir.join("config.json");
+    let cfg_path = dir_path.join("config.json");
+    if !cfg_path.exists() {
         let _ = fs::write(
             &cfg_path,
             "{\n  \"autostart_initialized\": true,\n  \"auto_update\": true,\n  \"update_repo\": \"zetxxs/RustSuite\"\n}",
@@ -193,7 +199,7 @@ fn perform_install(app: &AppHandle) -> Result<(), String> {
         .output();
     thread::sleep(Duration::from_millis(400));
 
-    emit_progress(app, 42, "Instalando RustTube…", "Installing RustTube…");
+    emit_progress(app, 42, "Instalando RustTube Music…", "Installing RustTube Music…");
     let dir = install_dir()?;
     fs::create_dir_all(&dir).map_err(|e| format!("No se pudo crear {}: {e}", dir.display()))?;
     let exe_path = dir.join("rusttube.exe");
@@ -233,11 +239,16 @@ fn perform_install(app: &AppHandle) -> Result<(), String> {
     );
     configure_registry_and_config(&exe_path, &dir)?;
 
-    emit_progress(app, 100, "¡Listo! Iniciando RustTube…", "Done! Launching RustTube…");
+    emit_progress(app, 100, "¡Listo! Iniciando RustTube Music…", "Done! Launching RustTube Music…");
     thread::sleep(Duration::from_millis(650));
 
-    let _ = Command::new(&exe_path).spawn();
-    thread::sleep(Duration::from_millis(300));
+    const LAUNCH_FLAGS: u32 = 0x08000000 | 0x00000008 | 0x00000200;
+    let exe_launch = exe_path.to_string_lossy().to_string();
+    let _ = Command::new("cmd.exe")
+        .args(["/C", "start", "", &exe_launch])
+        .creation_flags(LAUNCH_FLAGS)
+        .spawn();
+    thread::sleep(Duration::from_millis(450));
     app.exit(0);
 
     Ok(())

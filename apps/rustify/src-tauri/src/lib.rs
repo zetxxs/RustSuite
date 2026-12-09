@@ -11,12 +11,22 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt as AutostartManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
-use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 use url::Url;
 
 const APP_URL: &str = "https://open.spotify.com";
 const TRAY_ID: &str = "main-tray";
+const APP_FOLDER: &str = "Rustify";
+const LEGACY_CONFIG_ID: &str = "com.zetxxs.rustify";
 const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+#[derive(Debug, Serialize, Deserialize)]
+struct WindowGeometry {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    maximized: bool,
+}
 
 const DEFAULT_CUSTOM_CSS: &str = r#"/* Rustify - CSS Personalizado
  * Añade aquí tus reglas CSS para personalizar Spotify.
@@ -51,12 +61,62 @@ impl Default for AppConfig {
     }
 }
 
-fn config_dir(app: &AppHandle) -> Option<PathBuf> {
-    let dir = app.path().app_config_dir().ok()?;
+fn suite_app_dir() -> Option<PathBuf> {
+    let local = std::env::var("LOCALAPPDATA").ok()?;
+    let dir = PathBuf::from(local).join("RustSuite").join(APP_FOLDER);
     if !dir.exists() {
         let _ = fs::create_dir_all(&dir);
     }
     Some(dir)
+}
+
+fn config_dir(_app: &AppHandle) -> Option<PathBuf> {
+    suite_app_dir()
+}
+
+fn load_window_state() -> Option<WindowGeometry> {
+    let dir = suite_app_dir()?;
+    let raw = fs::read_to_string(dir.join("window-state.json")).ok()?;
+    let geom: WindowGeometry = serde_json::from_str(&raw).ok()?;
+    if geom.width >= 400.0 && geom.height >= 300.0 {
+        Some(geom)
+    } else {
+        None
+    }
+}
+
+fn save_window_state(app: &AppHandle) {
+    let Some(dir) = suite_app_dir() else {
+        return;
+    };
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let scale = window.scale_factor().unwrap_or(1.0).max(0.5);
+    let maximized = window.is_maximized().unwrap_or(false);
+    let mut prev = load_window_state().unwrap_or(WindowGeometry {
+        x: 100.0,
+        y: 100.0,
+        width: 1280.0,
+        height: 800.0,
+        maximized: false,
+    });
+    prev.maximized = maximized;
+    if !maximized {
+        if let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) {
+            let w = size.width as f64 / scale;
+            let h = size.height as f64 / scale;
+            if w >= 400.0 && h >= 300.0 {
+                prev.x = pos.x as f64 / scale;
+                prev.y = pos.y as f64 / scale;
+                prev.width = w;
+                prev.height = h;
+            }
+        }
+    }
+    if let Ok(json) = serde_json::to_string_pretty(&prev) {
+        let _ = fs::write(dir.join("window-state.json"), json);
+    }
 }
 
 fn ensure_config_files(app: &AppHandle) -> AppConfig {
@@ -66,7 +126,15 @@ fn ensure_config_files(app: &AppHandle) -> AppConfig {
 
     let custom_css_path = dir.join("custom.css");
     if !custom_css_path.exists() {
-        let _ = fs::write(&custom_css_path, DEFAULT_CUSTOM_CSS);
+        if let Ok(local) = std::env::var("LOCALAPPDATA") {
+            let legacy_css = PathBuf::from(local).join(LEGACY_CONFIG_ID).join("custom.css");
+            if legacy_css.exists() {
+                let _ = fs::copy(&legacy_css, &custom_css_path);
+            }
+        }
+        if !custom_css_path.exists() {
+            let _ = fs::write(&custom_css_path, DEFAULT_CUSTOM_CSS);
+        }
     }
 
     let cfg_path = dir.join("config.json");
@@ -122,10 +190,12 @@ fn handle_uninstall_if_requested() {
     }
 
     if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-        let install_dir = PathBuf::from(local_appdata).join("Rustify");
+        let install_dir = PathBuf::from(&local_appdata).join("RustSuite").join(APP_FOLDER);
+        let legacy_dir = PathBuf::from(&local_appdata).join("Rustify");
         let cmd_str = format!(
-            "ping 127.0.0.1 -n 3 >NUL & rmdir /S /Q \"{}\"",
-            install_dir.to_string_lossy()
+            "ping 127.0.0.1 -n 3 >NUL & rmdir /S /Q \"{}\" & rmdir /S /Q \"{}\"",
+            install_dir.to_string_lossy(),
+            legacy_dir.to_string_lossy()
         );
         let _ = std::process::Command::new("cmd.exe")
             .args(["/C", &cmd_str])
@@ -170,6 +240,9 @@ fn is_internal_url(url: &Url) -> bool {
             "scdn.co",
             "spotifycdn.com",
             "accounts.google.com",
+            "myaccount.google.com",
+            "consent.google.com",
+            "gds.google.com",
             "appleid.apple.com",
             "facebook.com",
             "recaptcha.net",
@@ -296,7 +369,7 @@ fn open_config_dir(app: AppHandle) {
 
 #[tauri::command]
 fn app_quit(app: AppHandle) {
-    let _ = app.save_window_state(StateFlags::all() - StateFlags::VISIBLE);
+    save_window_state(&app);
     app.exit(0);
 }
 
@@ -430,7 +503,7 @@ fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
                 }
             }
             "quit" => {
-                let _ = app.save_window_state(StateFlags::all() - StateFlags::VISIBLE);
+                save_window_state(app);
                 app.exit(0);
             }
             _ => {}
@@ -503,11 +576,6 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(
-            tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
-                .build(),
-        )
         .invoke_handler(tauri::generate_handler![
             notify_app,
             update_title_badge,
@@ -533,19 +601,34 @@ pub fn run() {
             let nav_app = handle.clone();
             let new_win_app = handle.clone();
 
-            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(app_url))
+            let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(app_url))
                 .title("Rustify")
                 .user_agent(CHROME_UA)
-                .inner_size(1280.0, 800.0)
                 .min_inner_size(800.0, 560.0)
-                .center()
                 .decorations(false)
                 .resizable(true)
                 .shadow(true)
                 .theme(Some(Theme::Dark))
                 .background_color(tauri::window::Color(18, 18, 18, 255))
                 .visible(!start_minimized)
-                .initialization_script(include_str!("inject.js"))
+                .initialization_script(include_str!("inject.js"));
+
+            if let Some(dir) = suite_app_dir() {
+                let wv_dir = dir.join("webview");
+                let _ = fs::create_dir_all(&wv_dir);
+                builder = builder.data_directory(wv_dir);
+            }
+
+            if let Some(ws) = load_window_state() {
+                builder = builder.inner_size(ws.width, ws.height).position(ws.x, ws.y);
+                if ws.maximized {
+                    builder = builder.maximized(true);
+                }
+            } else {
+                builder = builder.inner_size(1280.0, 800.0).center();
+            }
+
+            let window = builder
                 .on_navigation(move |url| {
                     if is_internal_url(url) {
                         true
@@ -569,9 +652,11 @@ pub fn run() {
                 .build()?;
 
             let close_window = window.clone();
+            let close_app = handle.clone();
             window.on_window_event(move |event| {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
+                    save_window_state(&close_app);
                     let _ = close_window.hide();
                 }
             });
