@@ -16,6 +16,7 @@ use url::Url;
 
 const APP_URL: &str = "https://open.spotify.com";
 const TRAY_ID: &str = "main-tray";
+const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 const DEFAULT_CUSTOM_CSS: &str = r#"/* Rustify - CSS Personalizado
  * Añade aquí tus reglas CSS para personalizar Spotify.
@@ -252,6 +253,53 @@ fn win_start_dragging(window: WebviewWindow) {
     let _ = window.start_dragging();
 }
 
+#[tauri::command]
+fn is_autostart_enabled(app: AppHandle) -> bool {
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+#[tauri::command]
+fn toggle_autostart(app: AppHandle) -> bool {
+    let current = app.autolaunch().is_enabled().unwrap_or(false);
+    let res = if current {
+        app.autolaunch().disable()
+    } else {
+        app.autolaunch().enable()
+    };
+    if res.is_ok() {
+        !current
+    } else {
+        current
+    }
+}
+
+#[tauri::command]
+fn check_updates_now(app: AppHandle) {
+    let repo = config_dir(&app)
+        .and_then(|d| fs::read_to_string(d.join("config.json")).ok())
+        .and_then(|raw| serde_json::from_str::<AppConfig>(&raw).ok())
+        .map(|c| c.update_repo)
+        .unwrap_or_else(default_update_repo);
+    std::thread::spawn(move || {
+        updater::check_for_updates(app, repo, true);
+    });
+}
+
+#[tauri::command]
+fn open_config_dir(app: AppHandle) {
+    if let Some(dir) = config_dir(&app) {
+        let _ = app
+            .opener()
+            .open_path(dir.to_string_lossy().to_string(), None::<&str>);
+    }
+}
+
+#[tauri::command]
+fn app_quit(app: AppHandle) {
+    let _ = app.save_window_state(StateFlags::all() - StateFlags::VISIBLE);
+    app.exit(0);
+}
+
 fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, "show", "Abrir Rustify", true, None::<&str>)?;
     let play_item = MenuItem::with_id(
@@ -468,7 +516,12 @@ pub fn run() {
             win_toggle_maximize,
             win_is_maximized,
             win_close,
-            win_start_dragging
+            win_start_dragging,
+            is_autostart_enabled,
+            toggle_autostart,
+            check_updates_now,
+            open_config_dir,
+            app_quit
         ])
         .setup(|app| {
             let handle = app.handle();
@@ -482,6 +535,7 @@ pub fn run() {
 
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(app_url))
                 .title("Rustify")
+                .user_agent(CHROME_UA)
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(800.0, 560.0)
                 .center()

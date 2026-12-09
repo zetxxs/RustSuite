@@ -284,10 +284,11 @@ mod tests {
 
     #[test]
     fn compares_semver_tags_correctly() {
-        assert!(is_newer_version("rustify-v1.1.0", "1.0.0"));
-        assert!(is_newer_version("v1.0.1", "1.0.0"));
-        assert!(!is_newer_version("rustify-v1.0.0", "1.0.0"));
-        assert!(!is_newer_version("v0.9.9", "1.0.0"));
+        assert!(is_newer_version("v1.2.0", "1.1.0"));
+        assert!(is_newer_version("rustify-v1.2.0", "1.1.0"));
+        assert!(!is_newer_version("v1.1.0", "1.1.0"));
+        assert!(!is_newer_version("rustify-v1.1.0", "1.1.0"));
+        assert!(!is_newer_version("v1.0.9", "1.1.0"));
     }
 
     #[test]

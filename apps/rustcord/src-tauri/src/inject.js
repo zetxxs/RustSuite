@@ -14,32 +14,18 @@
     return Promise.resolve();
   }
 
-  // Bridge HTML5 Notification API to native Windows Toast notifications via Rust
   class RustCordNotification extends EventTarget {
-    static get permission() {
-      return 'granted';
-    }
-
+    static get permission() { return 'granted'; }
     static requestPermission(cb) {
-      if (typeof cb === 'function') {
-        try { cb('granted'); } catch (_) {}
-      }
+      if (typeof cb === 'function') { try { cb('granted'); } catch (_) {} }
       return Promise.resolve('granted');
     }
-
     constructor(title, options = {}) {
       super();
       this.title = String(title || 'Discord');
       this.body = String(options.body || '');
-      this.icon = options.icon || '';
-      this.tag = options.tag || '';
-      this.data = options.data;
-      invoke('notify_discord', {
-        title: this.title,
-        body: this.body
-      });
+      invoke('notify_discord', { title: this.title, body: this.body });
     }
-
     close() {}
   }
 
@@ -53,21 +39,17 @@
     window.Notification = RustCordNotification;
   }
 
-  // Global shortcut DOM triggers for Mute / Deafen
   function findVoiceButton(includeTerms, excludeTerms) {
     const scope =
       document.querySelector('section[aria-label*="User"], section[aria-label*="Usuario"], section[aria-label]') ||
       document;
     const scopedButtons = Array.from(scope.querySelectorAll('button[aria-label]'));
     const allButtons = scopedButtons.length > 0 ? scopedButtons : Array.from(document.querySelectorAll('button[aria-label]'));
-
     for (const btn of allButtons) {
       const label = (btn.getAttribute('aria-label') || '').toLowerCase();
       if (!label) continue;
       if (excludeTerms.some((ex) => label.includes(ex))) continue;
-      if (includeTerms.some((inc) => label.includes(inc))) {
-        return btn;
-      }
+      if (includeTerms.some((inc) => label.includes(inc))) return btn;
     }
     return null;
   }
@@ -88,7 +70,6 @@
     if (btn) btn.click();
   };
 
-  // Sync unread badge in tray tooltip from document.title
   let lastTitle = '';
   function syncTitle() {
     const current = document.title || '';
@@ -98,25 +79,42 @@
     }
   }
 
-  // Discord-like integrated frameless window controls
-  const MAXIMIZE_SVG =
-    '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><rect x="1" y="1" width="8" height="8" stroke="currentColor" stroke-width="1.1"/></svg>';
-  const RESTORE_SVG =
-    '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 2.5V1H9V7.5H7.5" stroke="currentColor" stroke-width="1.1"/><rect x="1" y="2.5" width="6.5" height="6.5" stroke="currentColor" stroke-width="1.1"/></svg>';
+  function svgEl(tag, attrs) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  }
+
+  function makeSvgIcon(kind) {
+    const svg = svgEl('svg', { width: '11', height: '11', viewBox: '0 0 10 10', fill: 'none' });
+    if (kind === 'menu') {
+      svg.appendChild(svgEl('circle', { cx: '2', cy: '5', r: '1', fill: 'currentColor' }));
+      svg.appendChild(svgEl('circle', { cx: '5', cy: '5', r: '1', fill: 'currentColor' }));
+      svg.appendChild(svgEl('circle', { cx: '8', cy: '5', r: '1', fill: 'currentColor' }));
+    } else if (kind === 'min') {
+      svg.appendChild(svgEl('path', { d: 'M1 5H9', stroke: 'currentColor', 'stroke-width': '1.2' }));
+    } else if (kind === 'max') {
+      svg.appendChild(svgEl('rect', { x: '1', y: '1', width: '8', height: '8', stroke: 'currentColor', 'stroke-width': '1.1' }));
+    } else if (kind === 'restore') {
+      svg.appendChild(svgEl('path', { d: 'M2.5 2.5V1H9V7.5H7.5', stroke: 'currentColor', 'stroke-width': '1.1' }));
+      svg.appendChild(svgEl('rect', { x: '1', y: '2.5', width: '6.5', height: '6.5', stroke: 'currentColor', 'stroke-width': '1.1' }));
+    } else if (kind === 'close') {
+      svg.appendChild(svgEl('path', { d: 'M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5', stroke: 'currentColor', 'stroke-width': '1.2', 'stroke-linecap': 'round' }));
+    }
+    return svg;
+  }
 
   function updateMaximizeIcon(isMax) {
     const btn = document.getElementById('rustcord-btn-max');
     if (btn) {
-      btn.innerHTML = isMax ? RESTORE_SVG : MAXIMIZE_SVG;
+      btn.replaceChildren(makeSvgIcon(isMax ? 'restore' : 'max'));
       btn.setAttribute('aria-label', isMax ? 'Restaurar' : 'Maximizar');
     }
   }
 
   function syncMaximizeState() {
     invoke('win_is_maximized').then((isMax) => {
-      if (typeof isMax === 'boolean') {
-        updateMaximizeIcon(isMax);
-      }
+      if (typeof isMax === 'boolean') updateMaximizeIcon(isMax);
     });
   }
 
@@ -124,56 +122,154 @@
     if (!target || typeof target.closest !== 'function') return false;
     return Boolean(
       target.closest(
-        '#rustcord-win-controls, button, a, input, textarea, select, [role="button"], [role="menuitem"], [contenteditable="true"]'
+        '#rustcord-win-controls, #rustcord-quick-menu, button, a, input, textarea, select, [role="button"], [role="menuitem"], [contenteditable="true"]'
       )
     );
   }
 
-  function mountWindowControls() {
-    if (!document.body || document.getElementById('rustcord-win-controls')) return;
-
-    const bar = document.createElement('div');
-    bar.id = 'rustcord-win-controls';
-
-    const btnMin = document.createElement('button');
-    btnMin.id = 'rustcord-btn-min';
-    btnMin.type = 'button';
-    btnMin.setAttribute('aria-label', 'Minimizar');
-    btnMin.innerHTML =
-      '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1 5H9" stroke="currentColor" stroke-width="1.2"/></svg>';
-    btnMin.addEventListener('click', (e) => {
+  function makeMenuItem(label, shortcut, onClick, isDanger) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'rustsuite-menu-item' + (isDanger ? ' danger' : '');
+    const left = document.createElement('span');
+    left.textContent = label;
+    item.appendChild(left);
+    if (shortcut) {
+      const right = document.createElement('span');
+      right.className = 'rustsuite-menu-hint';
+      right.textContent = shortcut;
+      item.appendChild(right);
+    }
+    item.addEventListener('click', (e) => {
       e.stopPropagation();
-      invoke('win_minimize');
+      closeQuickMenu();
+      onClick();
     });
+    return item;
+  }
 
-    const btnMax = document.createElement('button');
-    btnMax.id = 'rustcord-btn-max';
-    btnMax.type = 'button';
-    btnMax.setAttribute('aria-label', 'Maximizar');
-    btnMax.innerHTML = MAXIMIZE_SVG;
-    btnMax.addEventListener('click', (e) => {
-      e.stopPropagation();
-      invoke('win_toggle_maximize').then((isMax) => {
-        if (typeof isMax === 'boolean') updateMaximizeIcon(isMax);
+  function makeSep() {
+    const sep = document.createElement('div');
+    sep.className = 'rustsuite-menu-sep';
+    return sep;
+  }
+
+  function closeQuickMenu() {
+    const m = document.getElementById('rustcord-quick-menu');
+    if (m) m.style.display = 'none';
+  }
+
+  function toggleQuickMenu() {
+    let menu = document.getElementById('rustcord-quick-menu');
+    if (!menu) return;
+    const isOpen = menu.style.display === 'flex';
+    if (isOpen) {
+      menu.style.display = 'none';
+      return;
+    }
+    const autoBtn = document.getElementById('rustcord-auto-btn');
+    if (autoBtn) {
+      invoke('is_autostart_enabled').then((enabled) => {
+        const span = autoBtn.querySelector('span');
+        if (span) span.textContent = (enabled ? '✓ ' : '') + 'Iniciar con Windows';
       });
-    });
+    }
+    menu.style.display = 'flex';
+  }
 
-    const btnClose = document.createElement('button');
-    btnClose.id = 'rustcord-btn-close';
-    btnClose.type = 'button';
-    btnClose.setAttribute('aria-label', 'Cerrar');
-    btnClose.innerHTML =
-      '<svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 1.5L8.5 8.5M8.5 1.5L1.5 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
-    btnClose.addEventListener('click', (e) => {
-      e.stopPropagation();
-      invoke('win_close');
-    });
+  function mountWindowControls() {
+    const root = document.documentElement;
+    if (!root) return;
 
-    bar.appendChild(btnMin);
-    bar.appendChild(btnMax);
-    bar.appendChild(btnClose);
-    document.body.appendChild(bar);
-    syncMaximizeState();
+    if (!document.getElementById('rustcord-win-controls')) {
+      const bar = document.createElement('div');
+      bar.id = 'rustcord-win-controls';
+
+      const btnMenu = document.createElement('button');
+      btnMenu.id = 'rustcord-btn-menu';
+      btnMenu.type = 'button';
+      btnMenu.title = 'Menú RustCord';
+      btnMenu.setAttribute('aria-label', 'Menú RustCord');
+      btnMenu.appendChild(makeSvgIcon('menu'));
+      btnMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleQuickMenu();
+      });
+
+      const btnMin = document.createElement('button');
+      btnMin.id = 'rustcord-btn-min';
+      btnMin.type = 'button';
+      btnMin.title = 'Minimizar';
+      btnMin.setAttribute('aria-label', 'Minimizar');
+      btnMin.appendChild(makeSvgIcon('min'));
+      btnMin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeQuickMenu();
+        invoke('win_minimize');
+      });
+
+      const btnMax = document.createElement('button');
+      btnMax.id = 'rustcord-btn-max';
+      btnMax.type = 'button';
+      btnMax.title = 'Maximizar';
+      btnMax.setAttribute('aria-label', 'Maximizar');
+      btnMax.appendChild(makeSvgIcon('max'));
+      btnMax.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeQuickMenu();
+        invoke('win_toggle_maximize').then((isMax) => {
+          if (typeof isMax === 'boolean') updateMaximizeIcon(isMax);
+        });
+      });
+
+      const btnClose = document.createElement('button');
+      btnClose.id = 'rustcord-btn-close';
+      btnClose.type = 'button';
+      btnClose.title = 'Ocultar a la bandeja (usa el menú ••• para salir)';
+      btnClose.setAttribute('aria-label', 'Cerrar');
+      btnClose.appendChild(makeSvgIcon('close'));
+      btnClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeQuickMenu();
+        invoke('win_close');
+      });
+
+      bar.appendChild(btnMenu);
+      bar.appendChild(btnMin);
+      bar.appendChild(btnMax);
+      bar.appendChild(btnClose);
+      root.appendChild(bar);
+      syncMaximizeState();
+    }
+
+    if (!document.getElementById('rustcord-quick-menu')) {
+      const menu = document.createElement('div');
+      menu.id = 'rustcord-quick-menu';
+      menu.style.display = 'none';
+
+      const header = document.createElement('div');
+      header.className = 'rustsuite-menu-head';
+      header.textContent = 'RustCord v1.1.0';
+      menu.appendChild(header);
+
+      menu.appendChild(makeMenuItem('Silenciar micrófono', 'Ctrl+Shift+M', () => window.__rustcord_toggle_mute?.()));
+      menu.appendChild(makeMenuItem('Ensordecer', 'Ctrl+Shift+D', () => window.__rustcord_toggle_deafen?.()));
+      menu.appendChild(makeSep());
+
+      const autoBtn = makeMenuItem('✓ Iniciar con Windows', '', () => {
+        invoke('toggle_autostart');
+      });
+      autoBtn.id = 'rustcord-auto-btn';
+      menu.appendChild(autoBtn);
+
+      menu.appendChild(makeMenuItem('Buscar actualizaciones', '', () => invoke('check_updates_now')));
+      menu.appendChild(makeMenuItem('Recargar Discord', '', () => window.location.reload()));
+      menu.appendChild(makeMenuItem('Abrir carpeta CSS', '', () => invoke('open_config_dir')));
+      menu.appendChild(makeSep());
+      menu.appendChild(makeMenuItem('Salir completamente', '', () => invoke('app_quit'), true));
+
+      root.appendChild(menu);
+    }
   }
 
   function setupTopDragArea() {
@@ -181,16 +277,15 @@
     window.__RUSTCORD_DRAG_BOUND__ = true;
 
     document.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      if (e.clientY > 34) return;
-      if (isInteractiveTarget(e.target)) return;
+      if (!e.target || !e.target.closest('#rustcord-quick-menu, #rustcord-btn-menu')) {
+        closeQuickMenu();
+      }
+      if (e.button !== 0 || e.clientY > 36 || isInteractiveTarget(e.target)) return;
       invoke('win_start_dragging');
     });
 
     document.addEventListener('dblclick', (e) => {
-      if (e.button !== 0) return;
-      if (e.clientY > 34) return;
-      if (isInteractiveTarget(e.target)) return;
+      if (e.button !== 0 || e.clientY > 36 || isInteractiveTarget(e.target)) return;
       invoke('win_toggle_maximize').then((isMax) => {
         if (typeof isMax === 'boolean') updateMaximizeIcon(isMax);
       });
@@ -204,117 +299,88 @@
   }
 
   function injectStyles() {
-    if (!document.getElementById('rustcord-base-css')) {
+    const targetParent = document.head || document.documentElement;
+    if (targetParent && !document.getElementById('rustcord-base-css')) {
       const baseStyle = document.createElement('style');
       baseStyle.id = 'rustcord-base-css';
       baseStyle.textContent = `
-        /* Ocultar banners promocionales de descarga de app de escritorio en Discord Web */
         div[class*="notice_"] a[href*="/download"],
-        div[class*="mobileAppBanner"] {
-          display: none !important;
-        }
-        /* Dejar espacio en la barra superior de Discord para los botones de ventana */
+        div[class*="mobileAppBanner"] { display: none !important; }
         div[class*="bar_"] div[class*="trailing_"],
-        div[class*="titleBar_"] {
-          padding-right: 126px !important;
-        }
+        div[class*="titleBar_"] { padding-right: 162px !important; }
         #rustcord-win-controls {
-          position: fixed;
-          top: 0;
-          right: 0;
-          height: 32px;
-          display: flex;
-          align-items: stretch;
-          z-index: 2147483647;
-          user-select: none;
-          -webkit-user-select: none;
+          position: fixed; top: 0; right: 0; height: 34px;
+          display: flex; align-items: stretch; z-index: 2147483647;
+          background: rgba(18, 19, 22, 0.82);
+          backdrop-filter: blur(8px);
+          border-bottom-left-radius: 8px;
+          border-left: 1px solid rgba(255,255,255,0.08);
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+          user-select: none; -webkit-user-select: none;
         }
         #rustcord-win-controls button {
-          width: 40px;
-          height: 32px;
-          border: none;
-          margin: 0;
-          padding: 0;
-          background: transparent;
-          color: #b5bac1;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          outline: none;
+          width: 38px; height: 34px; border: none; margin: 0; padding: 0;
+          background: transparent; color: #c9cdd3;
+          display: inline-flex; align-items: center; justify-content: center;
+          cursor: pointer; outline: none;
           transition: background-color 0.12s ease, color 0.12s ease;
         }
-        #rustcord-win-controls button:hover {
-          background-color: rgba(255, 255, 255, 0.08);
-          color: #ffffff;
+        #rustcord-win-controls button:hover { background-color: rgba(255,255,255,0.1); color: #ffffff; }
+        #rustcord-win-controls #rustcord-btn-close:hover { background-color: #da373c; color: #ffffff; }
+        #rustcord-quick-menu {
+          position: fixed; top: 40px; right: 8px; width: 256px;
+          padding: 8px; border-radius: 12px; z-index: 2147483647;
+          background: #1a1b1e; color: #e5e7eb;
+          border: 1px solid rgba(255,255,255,0.12);
+          box-shadow: 0 18px 44px rgba(0,0,0,0.65);
+          flex-direction: column; gap: 2px;
+          font-family: "Segoe UI", system-ui, sans-serif;
         }
-        #rustcord-win-controls #rustcord-btn-close:hover {
-          background-color: #da373c;
-          color: #ffffff;
+        .rustsuite-menu-head {
+          padding: 6px 10px; font-size: 11px; font-weight: 700;
+          letter-spacing: 0.06em; text-transform: uppercase; color: #949ef7;
         }
-        ::-webkit-scrollbar {
-          width: 8px;
-          height: 8px;
+        .rustsuite-menu-item {
+          width: 100%; border: none; border-radius: 7px; padding: 7px 10px;
+          background: transparent; color: #dbdee1; font-size: 12.5px;
+          display: flex; align-items: center; justify-content: space-between;
+          cursor: pointer; text-align: left;
         }
-        ::-webkit-scrollbar-thumb {
-          background: rgba(255, 255, 255, 0.16);
-          border-radius: 4px;
-        }
-        ::-webkit-scrollbar-track {
-          background: transparent;
-        }
+        .rustsuite-menu-item:hover { background: #5865f2; color: #ffffff; }
+        .rustsuite-menu-item.danger { color: #f38688; }
+        .rustsuite-menu-item.danger:hover { background: #da373c; color: #ffffff; }
+        .rustsuite-menu-hint { font-size: 11px; opacity: 0.72; }
+        .rustsuite-menu-sep { height: 1px; background: rgba(255,255,255,0.08); margin: 4px 6px; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
       `;
-      (document.head || document.documentElement).appendChild(baseStyle);
+      targetParent.appendChild(baseStyle);
     }
 
-    invoke('get_custom_css').then((css) => {
-      if (typeof css === 'string' && css.trim().length > 0 && !document.getElementById('rustcord-custom-css')) {
-        const customStyle = document.createElement('style');
-        customStyle.id = 'rustcord-custom-css';
-        customStyle.textContent = css;
-        (document.head || document.documentElement).appendChild(customStyle);
-      }
-    });
+    if (targetParent && !document.getElementById('rustcord-custom-css')) {
+      invoke('get_custom_css').then((css) => {
+        if (typeof css === 'string' && css.trim().length > 0 && !document.getElementById('rustcord-custom-css')) {
+          const customStyle = document.createElement('style');
+          customStyle.id = 'rustcord-custom-css';
+          customStyle.textContent = css;
+          (document.head || document.documentElement).appendChild(customStyle);
+        }
+      });
+    }
   }
 
-  function onReady() {
+  function ensureMounted() {
     injectStyles();
     mountWindowControls();
     setupTopDragArea();
     syncTitle();
-
-    // Ensure window controls stay mounted if Discord replaces document.body
-    if (document.body) {
-      const bodyObserver = new MutationObserver(() => {
-        if (!document.getElementById('rustcord-win-controls')) {
-          mountWindowControls();
-        }
-      });
-      bodyObserver.observe(document.documentElement, { childList: true, subtree: false });
-    }
-
-    const titleEl = document.querySelector('title');
-    if (titleEl) {
-      const titleObserver = new MutationObserver(syncTitle);
-      titleObserver.observe(titleEl, { childList: true, characterData: true, subtree: true });
-    } else if (document.head) {
-      const headObserver = new MutationObserver(() => {
-        const el = document.querySelector('title');
-        if (el) {
-          syncTitle();
-          new MutationObserver(syncTitle).observe(el, { childList: true, characterData: true, subtree: true });
-          headObserver.disconnect();
-        }
-      });
-      headObserver.observe(document.head, { childList: true });
-    }
-
-    setInterval(syncTitle, 3000);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', onReady, { once: true });
+    document.addEventListener('DOMContentLoaded', ensureMounted, { once: true });
   } else {
-    onReady();
+    ensureMounted();
   }
+  setInterval(ensureMounted, 1500);
 })();

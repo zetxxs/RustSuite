@@ -5,10 +5,16 @@
 <p align="center">
   <a href="../README.md">🇪🇸 Español</a> &nbsp;|&nbsp;
   <strong>🇺🇸 English</strong> &nbsp;|&nbsp;
-  <a href="README.pt.md">🇧🇷 Português</a>
+  <a href="README.pt.md">🇧🇷 Português</a> &nbsp;|&nbsp;
+  <a href="README.fr.md">🇫🇷 Français</a> &nbsp;|&nbsp;
+  <a href="README.de.md">🇩🇪 Deutsch</a> &nbsp;|&nbsp;
+  <a href="README.it.md">🇮🇹 Italiano</a> &nbsp;|&nbsp;
+  <a href="README.ja.md">🇯🇵 日本語</a> &nbsp;|&nbsp;
+  <a href="README.zh.md">🇨🇳 中文</a>
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Version-v1.1.0-5865F2?style=for-the-badge" alt="v1.1.0" />
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Engine-WebView2-0078D7?style=for-the-badge" alt="WebView2" />
@@ -17,52 +23,82 @@
 
 ---
 
-**RustSuite** is an ecosystem of lightweight, [Pake](https://github.com/tw93/pake)-inspired Windows desktop apps built with **Rust + Tauri v2** on top of Windows' native **Microsoft Edge WebView2** engine. Each app replaces heavy Electron clients with a **~5 MB** binary, a seamless frameless titlebar, an animated one-click installer, and automatic updates from **GitHub Releases**.
+**RustSuite** is an open-source ecosystem of lightweight, [Pake](https://github.com/tw93/pake)-inspired Windows desktop apps built with **Rust + Tauri v2** on Windows' native **Microsoft Edge WebView2** engine. It replaces heavy Electron apps with **~5 MB** native binaries featuring a seamless frameless titlebar, animated one-click installers, global shortcuts, and SHA-256 verified auto-updates from **GitHub Releases**.
 
 ---
 
-## Ecosystem Apps
+## Downloads — Unified Release [`v1.1.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.1.0)
 
-| App | Platform | Version | Global Shortcuts | Download |
-| :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | `v1.1.0` | `Ctrl+Shift+M` (Mute) / `Ctrl+Shift+D` (Deafen) | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rustcord-v1.1.0) |
-| **Rustify** | Spotify | `v1.0.0` | `Ctrl+Alt+Space` (Play/Pause) / `Ctrl+Alt+←` `→` | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rustify-v1.0.0) |
-| **RustTube** | YouTube Music | `v1.0.0` | `Ctrl+Alt+Space` (Play/Pause) / `Ctrl+Alt+←` `→` | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rusttube-v1.0.0) |
+| App | Service | One-Click Installer | Portable | Global Shortcuts | Source |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/Rustify_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) |
+| **RustTube** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustTube_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
+
+> Checksums for all binaries are published in [`SHA256SUMS.txt`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/SHA256SUMS.txt).
 
 ---
 
-## Features Across All Apps
+## Architecture & Efficiency
 
 <p align="center">
-  <img src="images/preview-desktop.png" alt="Frameless UI and system tray preview" width="100%" />
+  <img src="images/architecture-comparison.png" alt="RustSuite vs Electron comparison" width="100%" />
 </p>
 
-- **Frameless integrated titlebar:** native window controls (`—`, `□`, `×`) embedded inside Discord, Spotify, and YouTube Music with top-edge dragging and double-click maximize.
-- **Animated one-click installer (`*Setup.exe`):** installs to `%LOCALAPPDATA%\<App>`, creates **Start Menu** and **Desktop** shortcuts (OneDrive-aware), configures **Start with Windows** (`--minimized`), registers native uninstall (`--uninstall`), and launches the app automatically.
-- **GitHub automatic updates:** each app checks its own releases in `zetxxs/RustSuite` on launch (and every 6 hours) or manually from the tray menu, verifies `SHA256SUMS.txt`, and applies updates automatically.
-- **System tray integration:** closing with `×` hides to the tray (near the clock, inside **`^`**) without interrupting calls or music; right-click exposes quick controls and **Quit**.
-- **Native notifications, external links & custom CSS:** Windows Toast notifications, external links open in your default browser, and custom CSS loads from `%LOCALAPPDATA%\com.zetxxs.<app>\custom.css`.
+- **Shared system runtime:** instead of bundling 3 full Chromium engines (~900+ MB), all three apps use Windows' native **Microsoft Edge WebView2**.
+- **Single-instance & window memory:** remembers window size and position and prevents duplicate instances.
+- **Clean uninstall:** registered in Windows *Installed Apps* (`--uninstall`), removing shortcuts, Registry keys, and app folder.
 
 ---
 
-## Quick Installation
+## App Previews
 
-<p align="center">
-  <img src="images/preview-installer.png" alt="RustSuite animated installer preview" width="760" />
-</p>
+### RustCord (Discord)
+<p align="center"><img src="images/preview-rustcord.png" alt="RustCord preview" width="100%" /></p>
 
-1. Download **`RustCordSetup.exe`**, **`RustifySetup.exe`**, or **`RustTubeSetup.exe`** (or portable `*_portable.exe`) from [Releases](https://github.com/zetxxs/RustSuite/releases).
-2. Double-click the installer — **no administrator rights required**.
-3. Once the animated bar completes, the app opens ready to sign in.
+### Rustify (Spotify)
+<p align="center"><img src="images/preview-rustify.png" alt="Rustify preview" width="100%" /></p>
 
-> **Requirement:** Windows 10/11 with **Microsoft Edge WebView2 Runtime** (preinstalled on Windows).
+### RustTube (YouTube Music)
+<p align="center"><img src="images/preview-rusttube.png" alt="RustTube preview" width="100%" /></p>
 
 ---
 
-## License (`GPL-3.0-or-later`) & Antivirus / SmartScreen
+## Animated One-Click Installers
 
-**RustSuite** is licensed under the **[GNU General Public License v3.0 or later (GPL-3.0-or-later)](../LICENSE)**.
+<p align="center"><img src="images/preview-installers.png" alt="RustSuite animated installers" width="100%" /></p>
 
-> **Note on Windows SmartScreen & Antivirus:**  
-> `GPL-3.0-or-later` is an open-source license, not an Authenticode code-signing certificate. Freshly built unsigned `.exe` files may trigger a SmartScreen warning until they build reputation.  
-> All code is open source, reproducibly built via **GitHub Actions** (`.github/workflows/release-*.yml`) with **`SHA256SUMS.txt`** verification, and GPL projects on GitHub can use free Authenticode signing via [SignPath.io](https://signpath.io/).
+1. Download any `*Setup.exe` from [Releases (`v1.1.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.1.0).
+2. Double-click to install — **no administrator rights required**.
+3. Setup installs to `%LOCALAPPDATA%\<App>\`, creates **Start Menu** and **Desktop** shortcuts (OneDrive-aware), enables **Start with Windows** (`--minimized`), and launches the app automatically.
+
+---
+
+## System Tray, Shortcuts & Configuration
+
+- **System tray (`^`):** clicking `×` hides to the tray near the Windows clock (inside the **`^`** chevron) so calls and music keep playing. Right-click the icon for quick controls, **Check for updates**, **Open CSS folder**, or **Quit**.
+- **Global shortcuts (work inside fullscreen games):**
+  - **RustCord:** `Ctrl + Shift + M` (Mute) · `Ctrl + Shift + D` (Deafen).
+  - **Rustify & RustTube:** `Ctrl + Alt + Space` (Play/Pause) · `Ctrl + Alt + →` (Next) · `Ctrl + Alt + ←` (Previous).
+- **Config & Custom CSS:** stored under `%LOCALAPPDATA%\com.zetxxs.<app>\` (`config.json` and `custom.css`).
+
+---
+
+## Build from Source
+
+Requirements: **Rust** (`stable-x86_64-pc-windows-msvc`) and **Visual Studio 2022 C++ Build Tools**.
+
+```powershell
+cd apps/<app>/src-tauri
+cargo test
+cargo build --release
+```
+
+---
+
+## FAQ & License (`GPL-3.0-or-later`)
+
+- **Why does Windows SmartScreen prompt on first launch?** `GPL-3.0-or-later` is an open-source license, not a paid Authenticode certificate. All binaries are reproducibly built via [GitHub Actions](../.github/workflows/release-suite.yml) with `SHA256SUMS.txt` verification, and GPL projects can use free signing via [SignPath.io](https://signpath.io/).
+- **How do I completely close an app?** Right-click its tray icon inside **`^`** and select **Quit** (*Salir*).
+
+Licensed under **[GNU General Public License v3.0 or later (GPL-3.0-or-later)](../LICENSE)**.

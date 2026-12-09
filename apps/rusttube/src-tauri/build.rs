@@ -10,6 +10,11 @@ fn main() {
                 "win_is_maximized",
                 "win_close",
                 "win_start_dragging",
+                "is_autostart_enabled",
+                "toggle_autostart",
+                "check_updates_now",
+                "open_config_dir",
+                "app_quit",
             ]),
         ),
     )

@@ -5,10 +5,16 @@
 <p align="center">
   <a href="../README.md">🇪🇸 Español</a> &nbsp;|&nbsp;
   <a href="README.en.md">🇺🇸 English</a> &nbsp;|&nbsp;
-  <strong>🇧🇷 Português</strong>
+  <strong>🇧🇷 Português</strong> &nbsp;|&nbsp;
+  <a href="README.fr.md">🇫🇷 Français</a> &nbsp;|&nbsp;
+  <a href="README.de.md">🇩🇪 Deutsch</a> &nbsp;|&nbsp;
+  <a href="README.it.md">🇮🇹 Italiano</a> &nbsp;|&nbsp;
+  <a href="README.ja.md">🇯🇵 日本語</a> &nbsp;|&nbsp;
+  <a href="README.zh.md">🇨🇳 中文</a>
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Version-v1.1.0-5865F2?style=for-the-badge" alt="v1.1.0" />
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Engine-WebView2-0078D7?style=for-the-badge" alt="WebView2" />
@@ -17,38 +23,40 @@
 
 ---
 
-**RustSuite** é um ecossistema de aplicativos leves para desktop no Windows estilo [Pake](https://github.com/tw93/pake), construído em **Rust + Tauri v2** usando o motor nativo **Microsoft Edge WebView2**. Cada aplicativo substitui clientes Electron pesados por um binário de **~5 MB**, barra superior integrada sem bordas, instalador animado em 1 clique e atualizações automáticas via **GitHub Releases**.
+**RustSuite** é um ecossistema de aplicativos desktop leves para Windows estilo [Pake](https://github.com/tw93/pake), feito em **Rust + Tauri v2** sobre o motor nativo **Microsoft Edge WebView2**. Substitui clientes Electron pesados por binários nativos de **~5 MB**, barra superior sem bordas, instaladores animados em 1 clique e atualizações automáticas via **GitHub Releases** verificadas por SHA-256.
 
 ---
 
-## Aplicativos do ecossistema
+## Downloads — Release unificado [`v1.1.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.1.0)
 
-| App | Plataforma | Versão | Atalhos globais | Download |
-| :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | `v1.1.0` | `Ctrl+Shift+M` (Mutar) / `Ctrl+Shift+D` (Ensurdecer) | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rustcord-v1.1.0) |
-| **Rustify** | Spotify | `v1.0.0` | `Ctrl+Alt+Espaço` (Play/Pausa) / `Ctrl+Alt+←` `→` | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rustify-v1.0.0) |
-| **RustTube** | YouTube Music | `v1.0.0` | `Ctrl+Alt+Espaço` (Play/Pausa) / `Ctrl+Alt+←` `→` | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rusttube-v1.0.0) |
-
----
-
-## Recursos incluídos em todos os apps
-
-<p align="center">
-  <img src="images/preview-desktop.png" alt="Prévia da interface sem bordas e bandeja" width="100%" />
-</p>
-
-- **Barra superior integrada sem bordas:** botões nativos (`—`, `□`, `×`) dentro da própria interface do Discord, Spotify ou YouTube Music, com arraste pelo topo e clique duplo para maximizar.
-- **Instalador animado em 1 clique (`*Setup.exe`):** instala em `%LOCALAPPDATA%\<App>`, cria atalhos no **Menu Iniciar** e **Área de Trabalho** (compatível com OneDrive), ativa **Iniciar com o Windows** (`--minimized`) e abre o app automaticamente.
-- **Atualizações automáticas (GitHub):** verifica os releases em `zetxxs/RustSuite` ao iniciar (e a cada 6 horas) ou pela bandeja, validando `SHA256SUMS.txt`.
-- **Bandeja do sistema (System Tray):** fechar com `×` minimiza para a bandeja (dentro de **`^`**) sem interromper chamadas ou músicas; clique direito oferece controles rápidos e **Sair**.
-- **Notificações nativas, links externos e CSS personalizado:** notificações Toast no Windows, links no navegador padrão e `custom.css`.
+| App | Serviço | Instalador (1 clique) | Portátil | Atalhos globais | Código |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/Rustify_portable.exe) | `Ctrl+Alt+Espaço` / `←` `→` | [`apps/rustify`](../apps/rustify) |
+| **RustTube** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.1.0/RustTube_portable.exe) | `Ctrl+Alt+Espaço` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
 
 ---
 
-## Licença (`GPL-3.0-or-later`) e Antivírus / SmartScreen
+## Arquitetura e eficiência
 
-O ecossistema **RustSuite** usa a licença **[GNU General Public License v3.0 or later (GPL-3.0-or-later)](../LICENSE)**.
+<p align="center"><img src="images/architecture-comparison.png" alt="Comparação RustSuite vs Electron" width="100%" /></p>
 
-> **Nota sobre Windows SmartScreen e antivírus:**  
-> `GPL-3.0-or-later` é uma licença de código aberto, não um certificado digital Authenticode. Executáveis novos sem assinatura comercial podem exibir o aviso do SmartScreen até ganhar reputação.  
-> Todo o código é aberto, compilado no **GitHub Actions** (`.github/workflows/release-*.yml`) com **`SHA256SUMS.txt`**, e projetos GPL no GitHub podem usar assinatura gratuita via [SignPath.io](https://signpath.io/).
+## Prévia dos aplicativos
+
+<p align="center"><img src="images/preview-rustcord.png" alt="RustCord" width="100%" /></p>
+<p align="center"><img src="images/preview-rustify.png" alt="Rustify" width="100%" /></p>
+<p align="center"><img src="images/preview-rusttube.png" alt="RustTube" width="100%" /></p>
+
+## Instaladores animados em 1 clique
+
+<p align="center"><img src="images/preview-installers.png" alt="Instaladores RustSuite" width="100%" /></p>
+
+1. Baixe o `*Setup.exe` em [Releases (`v1.1.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.1.0) e execute com duplo clique (**sem pedir administrador**).
+2. O instalador cria atalhos no **Menu Iniciar** e **Área de Trabalho** (compatível com OneDrive), ativa **Iniciar com o Windows** (`--minimized`) e abre o aplicativo automaticamente.
+3. **Bandeja (`^`):** fechar com `×` minimiza para a bandeja sem cortar músicas ou chamadas. Clique direito para controles, **Buscar atualizações**, **Abrir pasta CSS** e **Sair**.
+
+---
+
+## Licença (`GPL-3.0-or-later`) e SmartScreen
+
+Licenciado sob **[GNU General Public License v3.0 or later (GPL-3.0-or-later)](../LICENSE)**. Compilações reprodutíveis via [GitHub Actions](../.github/workflows/release-suite.yml) com `SHA256SUMS.txt`; projetos GPL no GitHub podem usar assinatura gratuita via [SignPath.io](https://signpath.io/).

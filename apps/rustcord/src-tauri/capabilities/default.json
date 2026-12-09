@@ -8,7 +8,8 @@
       "https://discord.com/*",
       "https://*.discord.com/*",
       "https://discordapp.com/*",
-      "https://*.discordapp.com/*"
+      "https://*.discordapp.com/*",
+      "https://accounts.google.com/*"
     ]
   },
   "permissions": [
@@ -30,6 +31,11 @@
     "allow-win-toggle-maximize",
     "allow-win-is-maximized",
     "allow-win-close",
-    "allow-win-start-dragging"
+    "allow-win-start-dragging",
+    "allow-is-autostart-enabled",
+    "allow-toggle-autostart",
+    "allow-check-updates-now",
+    "allow-open-config-dir",
+    "allow-app-quit"
   ]
 }

@@ -163,7 +163,7 @@ fn configure_registry_and_config(exe_path: &PathBuf, dir_path: &PathBuf) -> Resu
         )
         .map_err(|e| format!("No se pudo escribir la entrada de desinstalación: {e}"))?;
     let _ = uninst_key.set_value("DisplayName", &"Rustify");
-    let _ = uninst_key.set_value("DisplayVersion", &"1.0.0");
+    let _ = uninst_key.set_value("DisplayVersion", &"1.1.0");
     let _ = uninst_key.set_value("Publisher", &"zetxxs");
     let _ = uninst_key.set_value("InstallLocation", &dir_str);
     let _ = uninst_key.set_value("DisplayIcon", &format!("{exe_str},0"));
