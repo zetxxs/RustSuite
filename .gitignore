@@ -1,5 +1,12 @@
+electron/node_modules/
+electron/out/
+electron/build/
+electron/.cache/
+apps/*/installer/payload/*.zip
+apps/*/installer/payload/*.gz
+apps/*/dist/
 **/target/
 **/gen/
-**/payload/*.gz
-**/dist/
+/target/
+dist/
 *.log

@@ -1,11 +1,9 @@
-# RustTube Music (`apps/rusttube`) — YouTube Music en Rust
+# RustTube Music (YouTube Music)
 
-Cliente ligero de escritorio para **YouTube Music** construido en **Rust + Tauri v2** sobre **WebView2** (parte del ecosistema **RustSuite**).
+Cliente de escritorio para **YouTube Music** dentro de **RustSuite v2.0.0**, con **motor Chromium propio (castLabs Electron + Widevine DRM)** e **instalador/auto-actualizador en Rust + Tauri v2**.
 
-## Características
-- Barra superior integrada sin bordes con menú rápido (`•••`), control de volumen independiente por app y botones (`—`, `□`, `×`).
-- Sesión WASAPI etiquetada (`RustTube Music`) + acceso directo al Mezclador de volumen clásico (`sndvol.exe`).
-- Recuperación de permisos (Micrófono/Cámara), limpieza de caché para cambiar de cuenta en 1 clic y compatibilidad regional con verificación en 2 pasos de Google.
-- Atajos globales incluso jugando: `Ctrl + Alt + Espacio` (Play/Pausa), `Ctrl + Alt + →` (Siguiente), `Ctrl + Alt + ←` (Anterior).
-- Bandeja del sistema, notificaciones nativas, inicio automático con Windows y CSS personalizado (`%LOCALAPPDATA%\RustSuite\RustTubeMusic\custom.css`).
-- Instalador animado `RustTubeSetup.exe` y auto-actualizaciones desde GitHub (`v*`) con relanzamiento automático.
+- **Ejecutable propio:** `rusttube.exe` (aparece como **RustTube Music** con su icono en el Mezclador de volumen de Windows).
+- **Instalación:** `%LOCALAPPDATA%\RustSuite\RustTubeMusic\` (`profile\`, `config.json`, `custom.css`, `window-state.json`).
+- **Descarga oficial:** [`RustTubeSetup.exe` (v2.0.0)](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustTubeSetup.exe)
+- **Atajos globales:** `Ctrl+Alt+Espacio` (Play/Pause) · `Ctrl+Alt+←` / `Ctrl+Alt+→` (Anterior/Siguiente).
+- **Código del runtime:** [`electron/apps/rusttube`](../../electron/apps/rusttube) · **Instalador:** [`apps/rusttube/installer`](installer)

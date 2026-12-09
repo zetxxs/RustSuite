@@ -1,7 +1,6 @@
-use flate2::read::GzDecoder;
 use serde::Serialize;
 use std::fs::{self, File};
-use std::io::Read;
+use std::io::Cursor;
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
@@ -10,9 +9,10 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 use winreg::enums::{HKEY_CURRENT_USER, KEY_SET_VALUE};
 use winreg::RegKey;
+use zip::ZipArchive;
 
 const CREATE_NO_WINDOW: u32 = 0x08000000;
-static PAYLOAD_GZ: &[u8] = include_bytes!("../../payload/rustcord.exe.gz");
+static PAYLOAD_ZIP: &[u8] = include_bytes!("../../payload/rustcord-app.zip");
 
 #[derive(Clone, Serialize)]
 struct ProgressPayload {
@@ -141,7 +141,11 @@ public class ShortcutAppId {{
     }
 }
 
-fn configure_registry_and_config(exe_path: &PathBuf, dir_path: &PathBuf) -> Result<(), String> {
+fn configure_registry_and_config(
+    exe_path: &PathBuf,
+    dir_path: &PathBuf,
+    estimated_kb: u32,
+) -> Result<(), String> {
     let exe_str = exe_path.to_string_lossy().to_string();
     let dir_str = dir_path.to_string_lossy().to_string();
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
@@ -163,14 +167,14 @@ fn configure_registry_and_config(exe_path: &PathBuf, dir_path: &PathBuf) -> Resu
         )
         .map_err(|e| format!("No se pudo escribir la entrada de desinstalación: {e}"))?;
     let _ = uninst_key.set_value("DisplayName", &"RustCord");
-    let _ = uninst_key.set_value("DisplayVersion", &"1.4.0");
+    let _ = uninst_key.set_value("DisplayVersion", &"2.0.0");
     let _ = uninst_key.set_value("Publisher", &"zetxxs");
     let _ = uninst_key.set_value("InstallLocation", &dir_str);
     let _ = uninst_key.set_value("DisplayIcon", &format!("{exe_str},0"));
     let _ = uninst_key.set_value("UninstallString", &format!("\"{exe_str}\" --uninstall"));
     let _ = uninst_key.set_value("NoModify", &1u32);
     let _ = uninst_key.set_value("NoRepair", &1u32);
-    let _ = uninst_key.set_value("EstimatedSize", &5300u32);
+    let _ = uninst_key.set_value("EstimatedSize", &estimated_kb);
 
     let cfg_path = dir_path.join("config.json");
     if !cfg_path.exists() {
@@ -183,47 +187,73 @@ fn configure_registry_and_config(exe_path: &PathBuf, dir_path: &PathBuf) -> Resu
     Ok(())
 }
 
+fn extract_zip_payload(dir: &PathBuf) -> Result<u64, String> {
+    let reader = Cursor::new(PAYLOAD_ZIP);
+    let mut archive =
+        ZipArchive::new(reader).map_err(|e| format!("Error al abrir el paquete: {e}"))?;
+    let mut total_bytes: u64 = 0;
+
+    for i in 0..archive.len() {
+        let mut entry = archive
+            .by_index(i)
+            .map_err(|e| format!("Error leyendo entrada del paquete: {e}"))?;
+        let Some(rel_path) = entry.enclosed_name().map(|p| p.to_path_buf()) else {
+            continue;
+        };
+        let out_path = dir.join(rel_path);
+        if entry.is_dir() {
+            fs::create_dir_all(&out_path)
+                .map_err(|e| format!("No se pudo crear {}: {e}", out_path.display()))?;
+            continue;
+        }
+        if let Some(parent) = out_path.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("No se pudo crear {}: {e}", parent.display()))?;
+        }
+        let mut last_err = None;
+        for _ in 0..8 {
+            match File::create(&out_path).and_then(|mut out| std::io::copy(&mut entry, &mut out)) {
+                Ok(written) => {
+                    total_bytes += written;
+                    last_err = None;
+                    break;
+                }
+                Err(e) => {
+                    last_err = Some(e);
+                    thread::sleep(Duration::from_millis(250));
+                }
+            }
+        }
+        if let Some(e) = last_err {
+            return Err(format!("No se pudo escribir {}: {e}", out_path.display()));
+        }
+    }
+
+    Ok(total_bytes)
+}
+
 fn perform_install(app: &AppHandle) -> Result<(), String> {
     emit_progress(app, 12, "Preparando instalación…", "Preparing installation…");
     let _ = Command::new("taskkill")
-        .args(["/IM", "rustcord.exe"])
+        .args(["/IM", "rustcord.exe", "/T"])
         .creation_flags(CREATE_NO_WINDOW)
         .output();
-    thread::sleep(Duration::from_millis(800));
+    thread::sleep(Duration::from_millis(1500));
     let _ = Command::new("taskkill")
-        .args(["/IM", "rustcord.exe", "/F"])
+        .args(["/IM", "rustcord.exe", "/T", "/F"])
         .creation_flags(CREATE_NO_WINDOW)
         .output();
-    thread::sleep(Duration::from_millis(400));
+    thread::sleep(Duration::from_millis(600));
 
     emit_progress(app, 42, "Instalando RustCord…", "Installing RustCord…");
     let dir = install_dir()?;
     fs::create_dir_all(&dir).map_err(|e| format!("No se pudo crear {}: {e}", dir.display()))?;
+    let _ = fs::remove_dir_all(dir.join("resources"));
+    let _ = fs::remove_dir_all(dir.join("locales"));
     let exe_path = dir.join("rustcord.exe");
 
-    let mut decoder = GzDecoder::new(PAYLOAD_GZ);
-    let mut exe_bytes = Vec::new();
-    decoder
-        .read_to_end(&mut exe_bytes)
-        .map_err(|e| format!("Error al descomprimir el paquete: {e}"))?;
-
-    let mut last_err = None;
-    for _ in 0..8 {
-        match File::create(&exe_path).and_then(|mut f| std::io::Write::write_all(&mut f, &exe_bytes))
-        {
-            Ok(()) => {
-                last_err = None;
-                break;
-            }
-            Err(e) => {
-                last_err = Some(e);
-                thread::sleep(Duration::from_millis(250));
-            }
-        }
-    }
-    if let Some(e) = last_err {
-        return Err(format!("No se pudo escribir {}: {e}", exe_path.display()));
-    }
+    let total_bytes = extract_zip_payload(&dir)?;
+    let estimated_kb = ((total_bytes / 1024).max(1024)) as u32;
 
     emit_progress(
         app,
@@ -239,7 +269,7 @@ fn perform_install(app: &AppHandle) -> Result<(), String> {
         "Configurando inicio automático…",
         "Configuring Windows autostart…",
     );
-    configure_registry_and_config(&exe_path, &dir)?;
+    configure_registry_and_config(&exe_path, &dir, estimated_kb)?;
 
     emit_progress(
         app,

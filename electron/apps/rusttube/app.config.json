@@ -1,0 +1,39 @@
+{
+  "slug": "rusttube",
+  "productName": "RustTube Music",
+  "serviceName": "YouTube Music",
+  "folder": "RustTubeMusic",
+  "appUserModelId": "com.zetxxs.rusttube",
+  "homeUrl": "https://music.youtube.com",
+  "setupAsset": "RustTubeSetup.exe",
+  "runKeyName": "RustTubeMusic",
+  "uninstallKey": "RustTubeMusic",
+  "legacyRunKeyName": "RustTube",
+  "legacyUninstallKey": "RustTube",
+  "legacyFolder": "RustTube",
+  "legacyShortcutNames": ["RustTube"],
+  "backgroundColor": "#030303",
+  "origins": [
+    "https://music.youtube.com",
+    "https://www.youtube.com"
+  ],
+  "internalHosts": [
+    "youtube.com",
+    "ytimg.com"
+  ],
+  "popupHosts": [
+    "youtube.com",
+    "ytimg.com"
+  ],
+  "shortcuts": [
+    { "accelerator": "Control+Alt+Space", "js": "window.__rusttube_play_pause?.()" },
+    { "accelerator": "Control+Alt+Right", "js": "window.__rusttube_next?.()" },
+    { "accelerator": "Control+Alt+Left", "js": "window.__rusttube_prev?.()" }
+  ],
+  "trayControls": [
+    { "id": "play_pause", "label": "Reproducir / Pausar (Ctrl+Alt+Espacio)", "js": "window.__rusttube_play_pause?.()" },
+    { "id": "next", "label": "Siguiente canción (Ctrl+Alt+→)", "js": "window.__rusttube_next?.()" },
+    { "id": "prev", "label": "Canción anterior (Ctrl+Alt+←)", "js": "window.__rusttube_prev?.()" }
+  ],
+  "notifyCommand": "notify_app"
+}

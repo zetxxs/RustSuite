@@ -1,0 +1,12 @@
+{
+  "name": "rustsuite-electron",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Shared castLabs Electron runtime shell for RustSuite desktop apps",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.0"
+  }
+}

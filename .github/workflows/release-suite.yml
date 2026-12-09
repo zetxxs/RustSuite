@@ -10,31 +10,18 @@ permissions:
   contents: write
 
 jobs:
-  build-app:
+  build-suite:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - dir: rustcord
-            bin: rustcord
-            setup_bin: rustcord-setup
-            setup_out: RustCordSetup.exe
-            portable_out: RustCord_portable.exe
-          - dir: rustify
-            bin: rustify
-            setup_bin: rustify-setup
-            setup_out: RustifySetup.exe
-            portable_out: Rustify_portable.exe
-          - dir: rusttube
-            bin: rusttube
-            setup_bin: rusttube-setup
-            setup_out: RustTubeSetup.exe
-            portable_out: RustTube_portable.exe
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: electron/package-lock.json
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -43,76 +30,24 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            apps/${{ matrix.dir }}/src-tauri
-            apps/${{ matrix.dir }}/installer/src-tauri
+            apps/rustcord/installer/src-tauri
+            apps/rustify/installer/src-tauri
+            apps/rusttube/installer/src-tauri
 
-      - name: Run unit tests
+      - name: Build RustSuite (Electron + Rust Installers)
         shell: pwsh
-        run: |
-          Set-Location apps/${{ matrix.dir }}/src-tauri
-          cargo test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/build-all.ps1
 
-      - name: Build application binary
-        shell: pwsh
-        run: |
-          Set-Location apps/${{ matrix.dir }}/src-tauri
-          cargo build --release
-
-      - name: Compress payload for animated installer
-        shell: pwsh
-        run: |
-          $dir = "${{ matrix.dir }}"
-          $bin = "${{ matrix.bin }}"
-          New-Item -ItemType Directory -Path "apps/$dir/installer/payload" -Force | Out-Null
-          $inStream = [System.IO.File]::OpenRead("apps/$dir/src-tauri/target/release/$bin.exe")
-          $outStream = [System.IO.File]::Create("apps/$dir/installer/payload/$bin.exe.gz")
-          $gzip = New-Object System.IO.Compression.GZipStream($outStream, [System.IO.Compression.CompressionLevel]::Optimal)
-          $inStream.CopyTo($gzip)
-          $gzip.Close()
-          $outStream.Close()
-          $inStream.Close()
-
-      - name: Build animated installer
-        shell: pwsh
-        run: |
-          Set-Location apps/${{ matrix.dir }}/installer/src-tauri
-          cargo build --release
-
-      - name: Stage app artifacts
-        shell: pwsh
-        run: |
-          $dir = "${{ matrix.dir }}"
-          $bin = "${{ matrix.bin }}"
-          $setupBin = "${{ matrix.setup_bin }}"
-          New-Item -ItemType Directory -Path "stage" -Force | Out-Null
-          Copy-Item "apps/$dir/installer/src-tauri/target/release/$setupBin.exe" "stage/${{ matrix.setup_out }}" -Force
-          Copy-Item "apps/$dir/src-tauri/target/release/$bin.exe" "stage/${{ matrix.portable_out }}" -Force
-
-      - name: Upload artifact
+      - name: Upload unified artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.dir }}-windows
-          path: stage/*
-
-  publish-release:
-    needs: build-app
-    runs-on: windows-latest
-    if: startsWith(github.ref, 'refs/tags/v')
-    steps:
-      - name: Download all app artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: Generate unified SHA256SUMS.txt
-        shell: pwsh
-        run: |
-          Get-ChildItem "dist/*.exe" | Sort-Object Name | Get-FileHash -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))" } |
-            Set-Content "dist/SHA256SUMS.txt"
+          name: rustsuite-windows
+          path: dist/*
 
       - name: Publish unified GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |

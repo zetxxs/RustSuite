@@ -1,0 +1,41 @@
+{
+  "slug": "rustify",
+  "productName": "Rustify",
+  "serviceName": "Spotify",
+  "folder": "Rustify",
+  "appUserModelId": "com.zetxxs.rustify",
+  "homeUrl": "https://open.spotify.com",
+  "setupAsset": "RustifySetup.exe",
+  "runKeyName": "Rustify",
+  "uninstallKey": "Rustify",
+  "legacyFolder": "Rustify",
+  "backgroundColor": "#121212",
+  "origins": [
+    "https://open.spotify.com"
+  ],
+  "internalHosts": [
+    "spotify.com",
+    "scdn.co",
+    "spotifycdn.com",
+    "appleid.apple.com",
+    "facebook.com"
+  ],
+  "popupHosts": [
+    "spotify.com",
+    "scdn.co",
+    "spotifycdn.com",
+    "appleid.apple.com",
+    "facebook.com"
+  ],
+  "shortcuts": [
+    { "accelerator": "Control+Alt+Space", "js": "window.__rustify_play_pause?.()" },
+    { "accelerator": "Control+Alt+Right", "js": "window.__rustify_next?.()" },
+    { "accelerator": "Control+Alt+Left", "js": "window.__rustify_prev?.()" }
+  ],
+  "trayControls": [
+    { "id": "play_pause", "label": "Reproducir / Pausar (Ctrl+Alt+Espacio)", "js": "window.__rustify_play_pause?.()" },
+    { "id": "next", "label": "Siguiente canción (Ctrl+Alt+→)", "js": "window.__rustify_next?.()" },
+    { "id": "prev", "label": "Canción anterior (Ctrl+Alt+←)", "js": "window.__rustify_prev?.()" }
+  ],
+  "notifyCommand": "notify_app"
+}
