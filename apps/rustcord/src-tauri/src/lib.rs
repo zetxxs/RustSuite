@@ -18,7 +18,7 @@ const DISCORD_URL: &str = "https://discord.com/app";
 const TRAY_ID: &str = "main-tray";
 const APP_FOLDER: &str = "RustCord";
 const LEGACY_CONFIG_ID: &str = "com.zetxxs.rustcord";
-const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const APP_ORIGINS: &[&str] = &["https://discord.com", "https://discordapp.com"];
 
 #[cfg(windows)]
 const APP_AUDIO_GROUP_GUID: audio::GUID = audio::GUID::from_values(
@@ -250,6 +250,38 @@ fn is_allowed_host(host: &str, allowed: &[&str]) -> bool {
     })
 }
 
+fn is_google_auth_host(host: &str) -> bool {
+    let host = host.to_ascii_lowercase();
+    if is_allowed_host(
+        &host,
+        &[
+            "google.com",
+            "googleapis.com",
+            "gstatic.com",
+            "googleusercontent.com",
+            "recaptcha.net",
+            "accounts.youtube.com",
+        ],
+    ) {
+        return true;
+    }
+
+    let parts: Vec<&str> = host.split('.').collect();
+    if parts.len() >= 2
+        && parts[parts.len() - 2] == "google"
+        && parts[parts.len() - 1].len() == 2
+        && parts[parts.len() - 1].chars().all(|c| c.is_ascii_alphabetic())
+    {
+        return true;
+    }
+
+    parts.len() >= 3
+        && parts[parts.len() - 3] == "google"
+        && matches!(parts[parts.len() - 2], "com" | "co")
+        && parts[parts.len() - 1].len() == 2
+        && parts[parts.len() - 1].chars().all(|c| c.is_ascii_alphabetic())
+}
+
 fn is_internal_url(url: &Url) -> bool {
     match url.scheme() {
         "about" | "blob" | "data" | "tauri" => return true,
@@ -261,22 +293,19 @@ fn is_internal_url(url: &Url) -> bool {
         return false;
     };
 
-    is_allowed_host(
-        host,
-        &[
-            "discord.com",
-            "discordapp.com",
-            "discordapp.net",
-            "hcaptcha.com",
-            "challenges.cloudflare.com",
-            "stripe.com",
-            "accounts.google.com",
-            "myaccount.google.com",
-            "consent.google.com",
-            "gds.google.com",
-            "appleid.apple.com",
-        ],
-    )
+    is_google_auth_host(host)
+        || is_allowed_host(
+            host,
+            &[
+                "discord.com",
+                "discordapp.com",
+                "discordapp.net",
+                "hcaptcha.com",
+                "challenges.cloudflare.com",
+                "stripe.com",
+                "appleid.apple.com",
+            ],
+        )
 }
 
 fn is_popup_allowed(url: &Url) -> bool {
@@ -290,21 +319,18 @@ fn is_popup_allowed(url: &Url) -> bool {
         return false;
     };
 
-    is_allowed_host(
-        host,
-        &[
-            "discord.com",
-            "discordapp.com",
-            "hcaptcha.com",
-            "challenges.cloudflare.com",
-            "stripe.com",
-            "accounts.google.com",
-            "myaccount.google.com",
-            "consent.google.com",
-            "gds.google.com",
-            "appleid.apple.com",
-        ],
-    )
+    is_google_auth_host(host)
+        || is_allowed_host(
+            host,
+            &[
+                "discord.com",
+                "discordapp.com",
+                "hcaptcha.com",
+                "challenges.cloudflare.com",
+                "stripe.com",
+                "appleid.apple.com",
+            ],
+        )
 }
 
 fn format_tray_tooltip(title: &str) -> String {
@@ -464,6 +490,132 @@ fn open_volume_mixer() {
     audio::open_classic_volume_mixer();
 }
 
+#[cfg(windows)]
+fn reset_webview_permissions(app: &AppHandle, window: &WebviewWindow) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Profile4, ICoreWebView2_13, COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY,
+        COREWEBVIEW2_PERMISSION_KIND_CAMERA, COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ,
+        COREWEBVIEW2_PERMISSION_KIND_MICROPHONE, COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS,
+        COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+    };
+    use webview2_com::SetPermissionStateCompletedHandler;
+    use windows::core::{Interface, HSTRING};
+
+    let app_handle = app.clone();
+    let _ = window.with_webview(move |webview| unsafe {
+        let Ok(core) = webview.controller().CoreWebView2() else {
+            return;
+        };
+        let Ok(core13) = core.cast::<ICoreWebView2_13>() else {
+            return;
+        };
+        let Ok(profile) = core13.Profile() else {
+            return;
+        };
+        let Ok(profile4) = profile.cast::<ICoreWebView2Profile4>() else {
+            return;
+        };
+
+        let kinds = [
+            COREWEBVIEW2_PERMISSION_KIND_MICROPHONE,
+            COREWEBVIEW2_PERMISSION_KIND_CAMERA,
+            COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS,
+            COREWEBVIEW2_PERMISSION_KIND_CLIPBOARD_READ,
+            COREWEBVIEW2_PERMISSION_KIND_AUTOPLAY,
+        ];
+        let total = APP_ORIGINS.len() * kinds.len();
+        let mut idx = 0usize;
+
+        for origin in APP_ORIGINS {
+            let h_origin = HSTRING::from(*origin);
+            for kind in kinds {
+                idx += 1;
+                if idx == total {
+                    let reload_wv = core.clone();
+                    let notif_app = app_handle.clone();
+                    let handler = SetPermissionStateCompletedHandler::create(Box::new(move |_| {
+                        let _ = reload_wv.Reload();
+                        let _ = notif_app
+                            .notification()
+                            .builder()
+                            .title("RustCord — Permisos activados")
+                            .body("Micrófono, cámara y notificaciones habilitados.")
+                            .show();
+                        Ok(())
+                    }));
+                    let _ = profile4.SetPermissionState(
+                        kind,
+                        &h_origin,
+                        COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+                        &handler,
+                    );
+                } else {
+                    let handler = SetPermissionStateCompletedHandler::create(Box::new(|_| Ok(())));
+                    let _ = profile4.SetPermissionState(
+                        kind,
+                        &h_origin,
+                        COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+                        &handler,
+                    );
+                }
+            }
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn reset_webview_permissions(_app: &AppHandle, _window: &WebviewWindow) {}
+
+#[cfg(windows)]
+fn clear_webview_cache_and_session(app: &AppHandle, window: &WebviewWindow) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2Profile2, ICoreWebView2_13};
+    use webview2_com::ClearBrowsingDataCompletedHandler;
+    use windows::core::{Interface, HSTRING};
+
+    let app_handle = app.clone();
+    let _ = window.with_webview(move |webview| unsafe {
+        let Ok(core) = webview.controller().CoreWebView2() else {
+            return;
+        };
+        let Ok(core13) = core.cast::<ICoreWebView2_13>() else {
+            return;
+        };
+        let Ok(profile) = core13.Profile() else {
+            return;
+        };
+        let Ok(profile2) = profile.cast::<ICoreWebView2Profile2>() else {
+            return;
+        };
+
+        let nav_wv = core.clone();
+        let notif_app = app_handle.clone();
+        let handler = ClearBrowsingDataCompletedHandler::create(Box::new(move |_| {
+            let _ = nav_wv.Navigate(&HSTRING::from(DISCORD_URL));
+            let _ = notif_app
+                .notification()
+                .builder()
+                .title("RustCord — Caché y sesión borradas")
+                .body("Ya puedes iniciar sesión con otra cuenta.")
+                .show();
+            Ok(())
+        }));
+        let _ = profile2.ClearBrowsingDataAll(&handler);
+    });
+}
+
+#[cfg(not(windows))]
+fn clear_webview_cache_and_session(_app: &AppHandle, _window: &WebviewWindow) {}
+
+#[tauri::command]
+fn reset_permissions(app: AppHandle, window: WebviewWindow) {
+    reset_webview_permissions(&app, &window);
+}
+
+#[tauri::command]
+fn clear_browsing_data(app: AppHandle, window: WebviewWindow) {
+    clear_webview_cache_and_session(&app, &window);
+}
+
 #[tauri::command]
 fn app_quit(app: AppHandle) {
     save_window_state(&app);
@@ -517,6 +669,20 @@ fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
+    let reset_perms_item = MenuItem::with_id(
+        app,
+        "reset_permissions",
+        "Activar permisos (Micrófono / Cámara)",
+        true,
+        None::<&str>,
+    )?;
+    let clear_cache_item = MenuItem::with_id(
+        app,
+        "clear_cache",
+        "Borrar caché y cambiar cuenta",
+        true,
+        None::<&str>,
+    )?;
     let quit_item = MenuItem::with_id(app, "quit", "Salir de RustCord", true, None::<&str>)?;
 
     let sep1 = PredefinedMenuItem::separator(app)?;
@@ -536,6 +702,8 @@ fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
             &reload_item,
             &open_config_item,
             &open_mixer_item,
+            &reset_perms_item,
+            &clear_cache_item,
             &sep3,
             &quit_item,
         ],
@@ -594,6 +762,18 @@ fn setup_tray(app: &AppHandle, update_repo: String) -> tauri::Result<()> {
             }
             "open_mixer" => {
                 audio::open_classic_volume_mixer();
+            }
+            "reset_permissions" => {
+                show_and_focus_main(app);
+                if let Some(window) = app.get_webview_window("main") {
+                    reset_webview_permissions(app, &window);
+                }
+            }
+            "clear_cache" => {
+                show_and_focus_main(app);
+                if let Some(window) = app.get_webview_window("main") {
+                    clear_webview_cache_and_session(app, &window);
+                }
             }
             "quit" => {
                 save_window_state(app);
@@ -691,6 +871,8 @@ pub fn run() {
             get_audio_settings,
             set_audio_settings,
             open_volume_mixer,
+            reset_permissions,
+            clear_browsing_data,
             app_quit
         ])
         .setup(|app| {
@@ -705,7 +887,6 @@ pub fn run() {
 
             let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(discord_url))
                 .title("RustCord")
-                .user_agent(CHROME_UA)
                 .min_inner_size(800.0, 560.0)
                 .decorations(false)
                 .resizable(true)
@@ -775,4 +956,21 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running RustCord");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_google_auth_host;
+
+    #[test]
+    fn validates_google_auth_hosts_including_regional_tlds() {
+        assert!(is_google_auth_host("accounts.google.com"));
+        assert!(is_google_auth_host("accounts.google.com.co"));
+        assert!(is_google_auth_host("www.google.es"));
+        assert!(is_google_auth_host("accounts.google.co.uk"));
+        assert!(is_google_auth_host("accounts.youtube.com"));
+        assert!(is_google_auth_host("ssl.gstatic.com"));
+        assert!(!is_google_auth_host("evilgoogle.com"));
+        assert!(!is_google_auth_host("google.com.evil.org"));
+    }
 }

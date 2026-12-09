@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v1.3.0-5865F2?style=for-the-badge" alt="v1.3.0" />
+  <img src="https://img.shields.io/badge/Version-v1.4.0-5865F2?style=for-the-badge" alt="v1.4.0" />
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Engine-WebView2-0078D7?style=for-the-badge" alt="WebView2" />
@@ -27,15 +27,15 @@
 
 ---
 
-## Downloads — Unified Release [`v1.3.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.3.0)
+## Downloads — Unified Release [`v1.4.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.4.0)
 
 | App | Service | One-Click Installer | Portable | Global Shortcuts | Source |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
-| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/Rustify_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) |
-| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustTube_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/Rustify_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) |
+| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustTube_portable.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
 
-> Checksums for all binaries are published in [`SHA256SUMS.txt`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/SHA256SUMS.txt).
+> Checksums for all binaries are published in [`SHA256SUMS.txt`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/SHA256SUMS.txt).
 
 ---
 
@@ -68,7 +68,7 @@
 
 <p align="center"><img src="images/preview-installers.png" alt="RustSuite animated installers" width="100%" /></p>
 
-1. Download any `*Setup.exe` from [Releases (`v1.3.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.3.0).
+1. Download any `*Setup.exe` from [Releases (`v1.4.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.4.0).
 2. Double-click to install — **no administrator rights required**.
 3. Setup installs to `%LOCALAPPDATA%\RustSuite\<App>\`, creates **Start Menu** and **Desktop** shortcuts (OneDrive-aware), enables **Start with Windows** (`--minimized`), and launches the app automatically.
 
@@ -81,6 +81,7 @@
   - **RustCord:** `Ctrl + Shift + M` (Mute) · `Ctrl + Shift + D` (Deafen).
   - **Rustify & RustTube Music:** `Ctrl + Alt + Space` (Play/Pause) · `Ctrl + Alt + →` (Next) · `Ctrl + Alt + ←` (Previous).
 - **Per-app independent audio:** each app tags its WASAPI audio session (`SetDisplayName`, `SetIconPath`, unique `SetGroupingParam`) to appear separately with its own name & icon in the classic **Windows Volume Mixer (`sndvol.exe`)** (1-click shortcut from tray / `•••` menu), and includes a built-in persistent **Volume slider (0–100%) & Mute** button inside the `•••` menu.
+- **1-click permissions & account switch (`•••` / tray):** re-enable blocked **Microphone / Camera / Notifications**, or **Clear cache & switch account** without hunting down local profile folders. Supports regional Google 2FA flows cleanly.
 - **Config & Custom CSS:** stored under `%LOCALAPPDATA%\RustSuite\<App>\` (`config.json` and `custom.css`).
 
 ---

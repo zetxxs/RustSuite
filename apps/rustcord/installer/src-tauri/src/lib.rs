@@ -163,7 +163,7 @@ fn configure_registry_and_config(exe_path: &PathBuf, dir_path: &PathBuf) -> Resu
         )
         .map_err(|e| format!("No se pudo escribir la entrada de desinstalación: {e}"))?;
     let _ = uninst_key.set_value("DisplayName", &"RustCord");
-    let _ = uninst_key.set_value("DisplayVersion", &"1.3.0");
+    let _ = uninst_key.set_value("DisplayVersion", &"1.4.0");
     let _ = uninst_key.set_value("Publisher", &"zetxxs");
     let _ = uninst_key.set_value("InstallLocation", &dir_str);
     let _ = uninst_key.set_value("DisplayIcon", &format!("{exe_str},0"));
@@ -185,6 +185,11 @@ fn configure_registry_and_config(exe_path: &PathBuf, dir_path: &PathBuf) -> Resu
 
 fn perform_install(app: &AppHandle) -> Result<(), String> {
     emit_progress(app, 12, "Preparando instalación…", "Preparing installation…");
+    let _ = Command::new("taskkill")
+        .args(["/IM", "rustcord.exe"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
+    thread::sleep(Duration::from_millis(800));
     let _ = Command::new("taskkill")
         .args(["/IM", "rustcord.exe", "/F"])
         .creation_flags(CREATE_NO_WINDOW)

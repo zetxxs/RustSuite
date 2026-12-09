@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v1.3.0-5865F2?style=for-the-badge" alt="v1.3.0" />
+  <img src="https://img.shields.io/badge/Version-v1.4.0-5865F2?style=for-the-badge" alt="v1.4.0" />
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue?style=for-the-badge" alt="GPL-3.0-or-later" />
@@ -26,13 +26,13 @@
 
 ---
 
-## 下载 — 统一版本 [`v1.3.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.3.0)
+## 下载 — 统一版本 [`v1.4.0`](https://github.com/zetxxs/RustSuite/releases/tag/v1.4.0)
 
 | 应用 | 服务 | 一键安装器 | 便携版 | 全局快捷键 | 源码 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
-| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/Rustify_portable.exe) | `Ctrl+Alt+空格` / `←` `→` | [`apps/rustify`](../apps/rustify) |
-| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.3.0/RustTube_portable.exe) | `Ctrl+Alt+空格` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/Rustify_portable.exe) | `Ctrl+Alt+空格` / `←` `→` | [`apps/rustify`](../apps/rustify) |
+| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v1.4.0/RustTube_portable.exe) | `Ctrl+Alt+空格` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
 
 ---
 
@@ -46,10 +46,11 @@
 
 ## 安装与使用
 
-1. 前往 [Releases (`v1.3.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.3.0) 下载对应的 `*Setup.exe` 并双击运行（**无需管理员权限**）。
+1. 前往 [Releases (`v1.4.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v1.4.0) 下载对应的 `*Setup.exe` 并双击运行（**无需管理员权限**）。
 2. 安装器会自动创建**开始菜单**与**桌面**快捷方式（支持 OneDrive 桌面）并启用**开机自启**（`--minimized`）。
 3. **系统托盘（`^`）：** 点击 `×` 会最小化到右下角托盘而不中断语音或音乐；右键托盘图标可进行快捷键控制、检查更新、打开 `custom.css` 目录或彻底退出。
 4. **分应用独立音量控制：** 每个应用均标记独立 WASAPI 音频会话（`SetDisplayName`、`SetIconPath`、`SetGroupingParam`），可在**经典音量合成器 (`sndvol.exe`)** 中单独显示，并在 `•••` 菜单内提供持久化的 **0–100% 音量滑块与静音**。
+5. **一键恢复权限与切换账号（`•••` / 托盘）：** 一键重新启用被拒绝的**麦克风 / 摄像头 / 通知权限**，或使用**清除缓存并切换账号**，并兼容 Google 各区域两步验证跳转。
 
 ---
 

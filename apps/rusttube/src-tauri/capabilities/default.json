@@ -37,6 +37,8 @@
     "allow-get-audio-settings",
     "allow-set-audio-settings",
     "allow-open-volume-mixer",
+    "allow-reset-permissions",
+    "allow-clear-browsing-data",
     "allow-app-quit"
   ]
 }

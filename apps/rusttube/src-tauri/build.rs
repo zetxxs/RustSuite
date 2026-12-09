@@ -17,6 +17,8 @@ fn main() {
                 "get_audio_settings",
                 "set_audio_settings",
                 "open_volume_mixer",
+                "reset_permissions",
+                "clear_browsing_data",
                 "app_quit",
             ]),
         ),

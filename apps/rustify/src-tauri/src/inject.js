@@ -14,6 +14,10 @@
     return Promise.resolve();
   }
 
+  const isGoogleAuthPage =
+    /(^|\.)(accounts|myaccount|consent|gds)\.google(\.[a-z]{2,3}){1,2}$/i.test(location.hostname) ||
+    location.hostname === 'accounts.youtube.com';
+
   // Independent per-app volume & mute control layered cleanly over HTMLMediaElement
   const nativeVolDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
   const nativeMuteDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'muted');
@@ -30,7 +34,7 @@
   }
 
   function applyAudioToElement(el) {
-    if (!el) return;
+    if (isGoogleAuthPage || !el) return;
     trackedMedia.add(el);
     try {
       if (nativeVolDesc && nativeVolDesc.get && nativeVolDesc.set) {
@@ -49,6 +53,7 @@
   }
 
   function applyAudioToAll() {
+    if (isGoogleAuthPage) return;
     document.querySelectorAll('audio, video').forEach((el) => applyAudioToElement(el));
     trackedMedia.forEach((el) => {
       if (!el.isConnected && el.paused) {
@@ -59,48 +64,50 @@
     });
   }
 
-  try {
-    if (nativeVolDesc && nativeVolDesc.get && nativeVolDesc.set) {
-      Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
-        configurable: true,
-        get() {
-          return this.__rsSiteVol !== undefined ? this.__rsSiteVol : nativeVolDesc.get.call(this);
-        },
-        set(val) {
-          const v = clampVol(val);
-          this.__rsSiteVol = v;
-          trackedMedia.add(this);
-          nativeVolDesc.set.call(this, clampVol(v * appVolume));
-        }
-      });
-    }
-    if (nativeMuteDesc && nativeMuteDesc.get && nativeMuteDesc.set) {
-      Object.defineProperty(HTMLMediaElement.prototype, 'muted', {
-        configurable: true,
-        get() {
-          return this.__rsSiteMuted !== undefined ? this.__rsSiteMuted : nativeMuteDesc.get.call(this);
-        },
-        set(val) {
-          const m = Boolean(val);
-          this.__rsSiteMuted = m;
-          trackedMedia.add(this);
-          nativeMuteDesc.set.call(this, appMuted || m);
-        }
-      });
-    }
-    if (typeof origMediaPlay === 'function') {
-      HTMLMediaElement.prototype.play = function () {
-        applyAudioToElement(this);
-        return origMediaPlay.apply(this, arguments);
-      };
-    }
-  } catch (_) {}
+  if (!isGoogleAuthPage) {
+    try {
+      if (nativeVolDesc && nativeVolDesc.get && nativeVolDesc.set) {
+        Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
+          configurable: true,
+          get() {
+            return this.__rsSiteVol !== undefined ? this.__rsSiteVol : nativeVolDesc.get.call(this);
+          },
+          set(val) {
+            const v = clampVol(val);
+            this.__rsSiteVol = v;
+            trackedMedia.add(this);
+            nativeVolDesc.set.call(this, clampVol(v * appVolume));
+          }
+        });
+      }
+      if (nativeMuteDesc && nativeMuteDesc.get && nativeMuteDesc.set) {
+        Object.defineProperty(HTMLMediaElement.prototype, 'muted', {
+          configurable: true,
+          get() {
+            return this.__rsSiteMuted !== undefined ? this.__rsSiteMuted : nativeMuteDesc.get.call(this);
+          },
+          set(val) {
+            const m = Boolean(val);
+            this.__rsSiteMuted = m;
+            trackedMedia.add(this);
+            nativeMuteDesc.set.call(this, appMuted || m);
+          }
+        });
+      }
+      if (typeof origMediaPlay === 'function') {
+        HTMLMediaElement.prototype.play = function () {
+          applyAudioToElement(this);
+          return origMediaPlay.apply(this, arguments);
+        };
+      }
+    } catch (_) {}
 
-  document.addEventListener('play', (e) => {
-    if (e.target && (e.target.tagName === 'AUDIO' || e.target.tagName === 'VIDEO')) {
-      applyAudioToElement(e.target);
-    }
-  }, true);
+    document.addEventListener('play', (e) => {
+      if (e.target && (e.target.tagName === 'AUDIO' || e.target.tagName === 'VIDEO')) {
+        applyAudioToElement(e.target);
+      }
+    }, true);
+  }
 
   function saveAudioSettingsDebounced() {
     clearTimeout(audioSaveTimer);
@@ -147,14 +154,16 @@
     close() {}
   }
 
-  try {
-    Object.defineProperty(window, 'Notification', {
-      value: RustifyNotification,
-      configurable: true,
-      writable: true
-    });
-  } catch (_) {
-    window.Notification = RustifyNotification;
+  if (!isGoogleAuthPage) {
+    try {
+      Object.defineProperty(window, 'Notification', {
+        value: RustifyNotification,
+        configurable: true,
+        writable: true
+      });
+    } catch (_) {
+      window.Notification = RustifyNotification;
+    }
   }
 
   window.__rustify_play_pause = function () {
@@ -262,7 +271,22 @@
     return sep;
   }
 
+  let clearArmed = false;
+  let clearArmTimer = null;
+
+  function resetClearConfirm() {
+    clearArmed = false;
+    clearTimeout(clearArmTimer);
+    const btn = document.getElementById('rustify-clear-cache-btn');
+    if (btn) {
+      btn.classList.remove('danger');
+      const span = btn.querySelector('span');
+      if (span) span.textContent = 'Borrar caché y cambiar cuenta';
+    }
+  }
+
   function closeQuickMenu() {
+    resetClearConfirm();
     const m = document.getElementById('rustify-quick-menu');
     if (m) m.style.display = 'none';
   }
@@ -346,7 +370,7 @@
 
       const header = document.createElement('div');
       header.className = 'rustsuite-menu-head';
-      header.textContent = 'Rustify v1.3.0';
+      header.textContent = 'Rustify v1.4.0';
       menu.appendChild(header);
 
       const audioRow = document.createElement('div');
@@ -408,6 +432,31 @@
       menu.appendChild(makeMenuItem('Recargar Spotify', '', () => window.location.reload()));
       menu.appendChild(makeMenuItem('Abrir carpeta CSS', '', () => invoke('open_config_dir')));
       menu.appendChild(makeMenuItem('Mezclador de volumen (Windows)', '', () => invoke('open_volume_mixer')));
+      menu.appendChild(makeMenuItem('Activar permisos (Micrófono / Cámara)', '', () => invoke('reset_permissions')));
+
+      const clearBtn = document.createElement('button');
+      clearBtn.id = 'rustify-clear-cache-btn';
+      clearBtn.type = 'button';
+      clearBtn.className = 'rustsuite-menu-item';
+      const clearSpan = document.createElement('span');
+      clearSpan.textContent = 'Borrar caché y cambiar cuenta';
+      clearBtn.appendChild(clearSpan);
+      clearBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!clearArmed) {
+          clearArmed = true;
+          clearBtn.classList.add('danger');
+          clearSpan.textContent = '¿Confirmar? Clic para borrar sesión';
+          clearTimeout(clearArmTimer);
+          clearArmTimer = setTimeout(resetClearConfirm, 5000);
+          return;
+        }
+        resetClearConfirm();
+        closeQuickMenu();
+        invoke('clear_browsing_data');
+      });
+      menu.appendChild(clearBtn);
+
       menu.appendChild(makeSep());
       menu.appendChild(makeMenuItem('Salir completamente', '', () => invoke('app_quit'), true));
 
