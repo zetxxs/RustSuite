@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="images/banner.png" alt="RustSuite Banner" width="100%" />
 </p>
 
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v2.0.0-5865F2?style=for-the-badge" alt="v2.0.0" />
+  <img src="https://img.shields.io/badge/Version-v2.0.1-5865F2?style=for-the-badge" alt="v2.0.1" />
   <img src="https://img.shields.io/badge/Installer-Rust%20%2B%20Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust + Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Engine-Chromium%20(castLabs%20Electron)-47848F?style=for-the-badge&logo=electron" alt="Chromium (castLabs Electron)" />
@@ -29,22 +29,22 @@
 
 ---
 
-## ダウンロード — 統合リリース [`v2.0.0`](https://github.com/zetxxs/RustSuite/releases/tag/v2.0.0)
+## ダウンロード — 統合リリース [`v2.0.1`](https://github.com/zetxxs/RustSuite/releases/tag/v2.0.1)
 
 | アプリ | サービス | インストーラー | グローバルショートカット | ソース |
 | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustCordSetup.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) · [`electron/apps/rustcord`](../electron/apps/rustcord) |
-| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustifySetup.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) · [`electron/apps/rustify`](../electron/apps/rustify) |
-| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustTubeSetup.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) · [`electron/apps/rusttube`](../electron/apps/rusttube) |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustCordSetup.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) · [`electron/apps/rustcord`](../electron/apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustifySetup.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) · [`electron/apps/rustify`](../electron/apps/rustify) |
+| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustTubeSetup.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) · [`electron/apps/rusttube`](../electron/apps/rusttube) |
 
 > [!TIP]
-> `v1.x` から `v2.0.0` へアップデートしても、`%LOCALAPPDATA%\RustSuite\` 内の `config.json`、`custom.css`、`window-state.json` は保持されます（旧 `webview\` も残ります）。新しい Chromium 用 `profile\` フォルダを使用するため、`v1.x` からの移行時は**初回のみ再ログインが必要**です。
+> `v1.x` から `v2.0.1` へアップデートしても、`%LOCALAPPDATA%\RustSuite\` 内の `config.json`、`custom.css`、`window-state.json` は保持されます（旧 `webview\` も残ります）。新しい Chromium 用 `profile\` フォルダを使用するため、`v1.x` からの移行時は**初回のみ再ログインが必要**です。
 
 ---
 
 ## アーキテクチャとプレビュー
 
-<p align="center"><img src="images/architecture-comparison.png" alt="RustSuite v2.0.0 アーキテクチャ" width="100%" /></p>
+<p align="center"><img src="images/architecture-comparison.png" alt="RustSuite v2.0.1 アーキテクチャ" width="100%" /></p>
 <p align="center"><img src="images/preview-rustcord.png" alt="RustCord" width="100%" /></p>
 <p align="center"><img src="images/preview-rustify.png" alt="Rustify" width="100%" /></p>
 <p align="center"><img src="images/preview-rusttube.png" alt="RustTube Music" width="100%" /></p>

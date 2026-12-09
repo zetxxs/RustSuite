@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="docs/images/banner.png" alt="RustSuite Banner" width="100%" />
 </p>
 
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v2.0.0-5865F2?style=for-the-badge" alt="v2.0.0" />
+  <img src="https://img.shields.io/badge/Version-v2.0.1-5865F2?style=for-the-badge" alt="v2.0.1" />
   <img src="https://img.shields.io/badge/Installer-Rust%20%2B%20Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust + Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Engine-Chromium%20(castLabs%20Electron)-47848F?style=for-the-badge&logo=electron" alt="Chromium (castLabs Electron)" />
@@ -25,28 +25,28 @@
 
 **RustSuite** es un ecosistema de aplicaciones de escritorio para Windows (Discord, Spotify y YouTube Music) con **instaladores y auto-actualizadores en Rust + Tauri v2** y un motor **Chromium propio por aplicación** basado en **castLabs Electron** (con soporte Widevine DRM).
 
-A diferencia de las versiones `v1.x` basadas en WebView2 —donde Windows agrupaba todas las apps bajo el nombre e icono genérico `Microsoft Edge WebView2`—, en **v2.0.0** cada aplicación se ejecuta como su propio binario nativo (`rustcord.exe`, `rustify.exe`, `rusttube.exe`) con su **nombre real, icono oficial y control de volumen independiente** en el Mezclador de volumen de Windows (`sndvol.exe` y Configuración de Windows 11).
+A diferencia de las versiones `v1.x` basadas en WebView2 —donde Windows agrupaba todas las apps bajo el nombre e icono genérico `Microsoft Edge WebView2`—, en **v2.0.1** cada aplicación se ejecuta como su propio binario nativo (`rustcord.exe`, `rustify.exe`, `rusttube.exe`) con su **nombre real, icono oficial y control de volumen independiente** en el Mezclador de volumen de Windows (`sndvol.exe` y Configuración de Windows 11).
 
 ---
 
-## Descargas — Release unificado [`v2.0.0`](https://github.com/zetxxs/RustSuite/releases/tag/v2.0.0)
+## Descargas — Release unificado [`v2.0.1`](https://github.com/zetxxs/RustSuite/releases/tag/v2.0.1)
 
 | App | Servicio | Instalador (1 clic) | Atajos globales | Código |
 | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustCordSetup.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](apps/rustcord) · [`electron/apps/rustcord`](electron/apps/rustcord) |
-| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustifySetup.exe) | `Ctrl+Alt+Espacio` / `←` `→` | [`apps/rustify`](apps/rustify) · [`electron/apps/rustify`](electron/apps/rustify) |
-| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustTubeSetup.exe) | `Ctrl+Alt+Espacio` / `←` `→` | [`apps/rusttube`](apps/rusttube) · [`electron/apps/rusttube`](electron/apps/rusttube) |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustCordSetup.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](apps/rustcord) · [`electron/apps/rustcord`](electron/apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustifySetup.exe) | `Ctrl+Alt+Espacio` / `←` `→` | [`apps/rustify`](apps/rustify) · [`electron/apps/rustify`](electron/apps/rustify) |
+| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustTubeSetup.exe) | `Ctrl+Alt+Espacio` / `←` `→` | [`apps/rusttube`](apps/rusttube) · [`electron/apps/rusttube`](electron/apps/rusttube) |
 
 > [!TIP]
-> **Actualización automática desde `v1.x` -> `v2.0.0`:** Si ya tienes instalada una versión `v1.x`, la propia app detectará `v2.0.0`, descargará el instalador verificado por **SHA-256** (`SHA256SUMS.txt`), actualizará la carpeta en `%LOCALAPPDATA%\RustSuite\` manteniendo tu `config.json`, `custom.css` y `window-state.json`, y la volverá a abrir automáticamente.
-> Como `v2.0.0` usa un perfil propio de Chromium (`profile\`) separado del antiguo `webview\` (que se conserva intacto), **deberás iniciar sesión una única vez** tras actualizar desde `v1.x`.
+> **Actualización automática desde `v1.x` -> `v2.0.1`:** Si ya tienes instalada una versión `v1.x`, la propia app detectará `v2.0.1`, descargará el instalador verificado por **SHA-256** (`SHA256SUMS.txt`), actualizará la carpeta en `%LOCALAPPDATA%\RustSuite\` manteniendo tu `config.json`, `custom.css` y `window-state.json`, y la volverá a abrir automáticamente.
+> Como `v2.0.1` usa un perfil propio de Chromium (`profile\`) separado del antiguo `webview\` (que se conserva intacto), **deberás iniciar sesión una única vez** tras actualizar desde `v1.x`.
 
 ---
 
-## Arquitectura v2.0.0
+## Arquitectura v2.0.1
 
 <p align="center">
-  <img src="docs/images/architecture-comparison.png" alt="Arquitectura RustSuite v2.0.0" width="100%" />
+  <img src="docs/images/architecture-comparison.png" alt="Arquitectura RustSuite v2.0.1" width="100%" />
 </p>
 
 ## Vista previa de las apps
@@ -88,10 +88,10 @@ A diferencia de las versiones `v1.x` basadas en WebView2 —donde Windows agrupa
 
 ## Instalación y uso
 
-1. Descarga el instalador de la app que quieras desde [**Releases v2.0.0**](https://github.com/zetxxs/RustSuite/releases/tag/v2.0.0):
-   - [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustCordSetup.exe)
-   - [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustifySetup.exe)
-   - [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustTubeSetup.exe)
+1. Descarga el instalador de la app que quieras desde [**Releases v2.0.1**](https://github.com/zetxxs/RustSuite/releases/tag/v2.0.1):
+   - [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustCordSetup.exe)
+   - [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustifySetup.exe)
+   - [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustTubeSetup.exe)
 2. Ejecútalo: la animación instalará automáticamente los archivos en `%LOCALAPPDATA%\RustSuite\<App>\`, creará los accesos directos y abrirá la aplicación.
 3. Para desinstalar desde Windows (*Configuración -> Aplicaciones*) o por consola:
 

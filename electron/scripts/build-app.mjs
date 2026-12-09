@@ -50,6 +50,9 @@ async function main() {
   const match = cachedZip.match(/^electron-v(.+)-win32-x64\.zip$/i);
   const electronVersion = match[1];
 
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(electronRoot, 'package.json'), 'utf8'));
+  const appVersion = rootPkg.version;
+
   const stageDir = path.join(electronRoot, 'build', slug);
   const outDir = path.join(electronRoot, 'out', slug);
   fs.rmSync(stageDir, { recursive: true, force: true });
@@ -70,7 +73,7 @@ async function main() {
       {
         name: cfg.slug,
         productName: cfg.productName,
-        version: '2.0.0',
+        version: appVersion,
         main: 'main.js',
         private: true,
       },
@@ -92,7 +95,7 @@ async function main() {
     asar: true,
     overwrite: true,
     out: outDir,
-    appVersion: '2.0.0',
+    appVersion,
     win32metadata: {
       FileDescription: cfg.productName,
       ProductName: cfg.productName,

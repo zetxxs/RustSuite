@@ -33,6 +33,18 @@ fs.mkdirSync(profileDir, { recursive: true });
 app.setAppUserModelId(cfg.appUserModelId);
 app.setPath('userData', profileDir);
 
+// Memory & footprint tuning: keep per-app Chromium lean while preserving audio/DRM
+app.commandLine.appendSwitch('js-flags', '--max-old-space-size=192');
+app.commandLine.appendSwitch('renderer-process-limit', '2');
+app.commandLine.appendSwitch('process-per-site');
+app.commandLine.appendSwitch('disk-cache-size', String(64 * 1024 * 1024));
+app.commandLine.appendSwitch('media-cache-size', String(32 * 1024 * 1024));
+app.commandLine.appendSwitch(
+  'disable-features',
+  'MediaRouter,DialMediaRouteProvider,OptimizationHints,AutofillServerCommunication,Translate'
+);
+app.commandLine.appendSwitch('enable-features', 'QuickIntensiveWakeUpThrottlingAfterLoading');
+
 // Remove Electron/<ver> and app tokens so Google sign-in sees standard Chromium UA matching Sec-CH-UA
 app.userAgentFallback = app.userAgentFallback
   .replace(/\s*Electron\/[^\s]+/g, '')
@@ -580,7 +592,8 @@ app.on('will-quit', () => {
 
 app.whenReady().then(async () => {
   const appCfg = ensureConfigFiles();
-  if (components && typeof components.whenReady === 'function') {
+  const needsWidevine = cfg.slug === 'rustify' || cfg.slug === 'rusttube';
+  if (needsWidevine && components && typeof components.whenReady === 'function') {
     await Promise.race([
       components.whenReady().catch(() => {}),
       new Promise((resolve) => setTimeout(resolve, 15000)),

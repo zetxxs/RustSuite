@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="images/banner.png" alt="RustSuite Banner" width="100%" />
 </p>
 
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v2.0.0-5865F2?style=for-the-badge" alt="v2.0.0" />
+  <img src="https://img.shields.io/badge/Version-v2.0.1-5865F2?style=for-the-badge" alt="v2.0.1" />
   <img src="https://img.shields.io/badge/Installer-Rust%20%2B%20Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust + Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Engine-Chromium%20(castLabs%20Electron)-47848F?style=for-the-badge&logo=electron" alt="Chromium (castLabs Electron)" />
@@ -25,27 +25,27 @@
 
 **RustSuite** is a Windows desktop ecosystem for **Discord**, **Spotify**, and **YouTube Music**, featuring animated **Rust + Tauri v2 installers/updaters** and a dedicated **per-app Chromium runtime** powered by **castLabs Electron** (with Widevine DRM support).
 
-Unlike `v1.x` WebView2 builds—where Windows grouped every app under the generic `Microsoft Edge WebView2` name and icon—**v2.0.0** runs each app under its own executable (`rustcord.exe`, `rustify.exe`, `rusttube.exe`) with its **real app name, official icon, and independent volume slider** in the Windows Volume Mixer (`sndvol.exe` and Windows 11 Sound Settings).
+Unlike `v1.x` WebView2 builds—where Windows grouped every app under the generic `Microsoft Edge WebView2` name and icon—**v2.0.1** runs each app under its own executable (`rustcord.exe`, `rustify.exe`, `rusttube.exe`) with its **real app name, official icon, and independent volume slider** in the Windows Volume Mixer (`sndvol.exe` and Windows 11 Sound Settings).
 
 ---
 
-## Downloads — Unified Release [`v2.0.0`](https://github.com/zetxxs/RustSuite/releases/tag/v2.0.0)
+## Downloads — Unified Release [`v2.0.1`](https://github.com/zetxxs/RustSuite/releases/tag/v2.0.1)
 
 | App | Service | 1-Click Installer | Global Shortcuts | Source |
 | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustCordSetup.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) · [`electron/apps/rustcord`](../electron/apps/rustcord) |
-| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustifySetup.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) · [`electron/apps/rustify`](../electron/apps/rustify) |
-| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.0/RustTubeSetup.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) · [`electron/apps/rusttube`](../electron/apps/rusttube) |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustCordSetup.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) · [`electron/apps/rustcord`](../electron/apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustifySetup.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rustify`](../apps/rustify) · [`electron/apps/rustify`](../electron/apps/rustify) |
+| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.0.1/RustTubeSetup.exe) | `Ctrl+Alt+Space` / `←` `→` | [`apps/rusttube`](../apps/rusttube) · [`electron/apps/rusttube`](../electron/apps/rusttube) |
 
 > [!TIP]
-> **Upgrading from `v1.x` -> `v2.0.0`:** Existing `v1.x` installs automatically detect `v2.0.0`, verify `SHA256SUMS.txt`, install over `%LOCALAPPDATA%\RustSuite\` while preserving `config.json`, `custom.css`, and `window-state.json`, and relaunch automatically.
-> Because `v2.0.0` uses a dedicated Chromium `profile\` folder separate from legacy `webview\` (kept intact), **a one-time re-login is required** after upgrading from `v1.x`.
+> **Upgrading from `v1.x` -> `v2.0.1`:** Existing `v1.x` installs automatically detect `v2.0.1`, verify `SHA256SUMS.txt`, install over `%LOCALAPPDATA%\RustSuite\` while preserving `config.json`, `custom.css`, and `window-state.json`, and relaunch automatically.
+> Because `v2.0.1` uses a dedicated Chromium `profile\` folder separate from legacy `webview\` (kept intact), **a one-time re-login is required** after upgrading from `v1.x`.
 
 ---
 
 ## Architecture & Previews
 
-<p align="center"><img src="images/architecture-comparison.png" alt="RustSuite v2.0.0 Architecture" width="100%" /></p>
+<p align="center"><img src="images/architecture-comparison.png" alt="RustSuite v2.0.1 Architecture" width="100%" /></p>
 <p align="center"><img src="images/preview-rustcord.png" alt="RustCord Preview" width="100%" /></p>
 <p align="center"><img src="images/preview-rustify.png" alt="Rustify Preview" width="100%" /></p>
 <p align="center"><img src="images/preview-rusttube.png" alt="RustTube Music Preview" width="100%" /></p>
