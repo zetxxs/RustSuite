@@ -1,0 +1,44 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions for Rustify main window and Spotify remote origins",
+  "windows": ["main"],
+  "remote": {
+    "urls": [
+      "https://open.spotify.com/*",
+      "https://*.spotify.com/*",
+      "https://accounts.google.com/*"
+    ]
+  },
+  "permissions": [
+    "core:default",
+    "core:window:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-hide",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "notification:default",
+    "autostart:default",
+    "opener:default",
+    "allow-notify-app",
+    "allow-update-title-badge",
+    "allow-get-custom-css",
+    "allow-win-minimize",
+    "allow-win-toggle-maximize",
+    "allow-win-is-maximized",
+    "allow-win-close",
+    "allow-win-start-dragging",
+    "allow-is-autostart-enabled",
+    "allow-toggle-autostart",
+    "allow-check-updates-now",
+    "allow-open-config-dir",
+    "allow-get-audio-settings",
+    "allow-set-audio-settings",
+    "allow-open-volume-mixer",
+    "allow-reset-permissions",
+    "allow-clear-browsing-data",
+    "allow-app-quit"
+  ]
+}

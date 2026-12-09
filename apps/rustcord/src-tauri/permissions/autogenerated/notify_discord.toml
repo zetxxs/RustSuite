@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-notify-discord"
+description = "Enables the notify_discord command without any pre-configured scope."
+commands.allow = ["notify_discord"]
+
+[[permission]]
+identifier = "deny-notify-discord"
+description = "Denies the notify_discord command without any pre-configured scope."
+commands.deny = ["notify_discord"]
