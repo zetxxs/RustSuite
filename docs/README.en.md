@@ -17,73 +17,45 @@
 
 ---
 
-**RustSuite** is an ecosystem of lightweight, [Pake](https://github.com/tw93/pake)-inspired Windows desktop apps built with **Rust + Tauri v2** on top of Windows' native **Microsoft Edge WebView2** engine. Each app replaces heavy Electron clients with a **~5 MB** binary, a seamless frameless titlebar, a one-click animated installer, and automatic updates from **GitHub Releases**.
+**RustSuite** is an ecosystem of lightweight, [Pake](https://github.com/tw93/pake)-inspired Windows desktop apps built with **Rust + Tauri v2** on top of Windows' native **Microsoft Edge WebView2** engine. Each app replaces heavy Electron clients with a **~5 MB** binary, a seamless frameless titlebar, an animated one-click installer, and automatic updates from **GitHub Releases**.
 
 ---
 
 ## Ecosystem Apps
 
-| App | Platform | Status | Folder | Download |
+| App | Platform | Version | Global Shortcuts | Download |
 | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | **Available (`v1.1.0`)** | [`apps/rustcord`](../apps/rustcord) | [Releases (`RustCordSetup.exe`)](https://github.com/zetxxs/RustSuite/releases) |
-| **Rustify** | Spotify | Coming Soon | [`apps/rustify`](../apps/rustify) | — |
-| **RustTube** | YouTube Music | Coming Soon | [`apps/rusttube`](../apps/rusttube) | — |
+| **RustCord** | Discord | `v1.1.0` | `Ctrl+Shift+M` (Mute) / `Ctrl+Shift+D` (Deafen) | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rustcord-v1.1.0) |
+| **Rustify** | Spotify | `v1.0.0` | `Ctrl+Alt+Space` (Play/Pause) / `Ctrl+Alt+←` `→` | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rustify-v1.0.0) |
+| **RustTube** | YouTube Music | `v1.0.0` | `Ctrl+Alt+Space` (Play/Pause) / `Ctrl+Alt+←` `→` | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/tag/rusttube-v1.0.0) |
 
 ---
 
-## RustCord (Discord) — Preview
+## Features Across All Apps
 
 <p align="center">
-  <img src="images/preview-desktop.png" alt="RustCord frameless UI and system tray preview" width="100%" />
+  <img src="images/preview-desktop.png" alt="Frameless UI and system tray preview" width="100%" />
 </p>
 
-### Key Features
-- **Frameless Discord-style titlebar:** native window controls (`—`, `□`, `×`) integrated directly inside Discord's top bar with top-edge dragging and double-click maximize.
-- **Animated one-click installer (`RustCordSetup.exe`):** Discord-style animated splash screen that installs into `%LOCALAPPDATA%\RustCord`, creates **Start Menu** and **Desktop** shortcuts, configures **Start with Windows** (`--minimized`), and launches RustCord automatically.
-- **GitHub automatic updates:** checks GitHub Releases at startup (and every 6 hours) or manually from the tray menu, verifies `SHA256SUMS.txt`, and applies updates automatically.
-- **Native Windows notifications:** bridges `window.Notification` to native Windows Toast notifications and taskbar attention alerts.
-- **System tray integration:** closing with `×` hides the window without dropping voice calls; left-click toggles visibility and the tooltip shows unread counts.
-- **Global shortcuts (in-game):** `Ctrl + Shift + M` toggles microphone mute and `Ctrl + Shift + D` toggles deafen inside fullscreen games.
-- **External links & custom CSS:** external links open in your default browser, and custom styles load from `%LOCALAPPDATA%\com.zetxxs.rustcord\custom.css`.
+- **Frameless integrated titlebar:** native window controls (`—`, `□`, `×`) embedded inside Discord, Spotify, and YouTube Music with top-edge dragging and double-click maximize.
+- **Animated one-click installer (`*Setup.exe`):** installs to `%LOCALAPPDATA%\<App>`, creates **Start Menu** and **Desktop** shortcuts (OneDrive-aware), configures **Start with Windows** (`--minimized`), registers native uninstall (`--uninstall`), and launches the app automatically.
+- **GitHub automatic updates:** each app checks its own releases in `zetxxs/RustSuite` on launch (and every 6 hours) or manually from the tray menu, verifies `SHA256SUMS.txt`, and applies updates automatically.
+- **System tray integration:** closing with `×` hides to the tray (near the clock, inside **`^`**) without interrupting calls or music; right-click exposes quick controls and **Quit**.
+- **Native notifications, external links & custom CSS:** Windows Toast notifications, external links open in your default browser, and custom CSS loads from `%LOCALAPPDATA%\com.zetxxs.<app>\custom.css`.
 
 ---
 
-## Quick Installation (RustCord)
+## Quick Installation
 
 <p align="center">
-  <img src="images/preview-installer.png" alt="RustCord animated installer preview" width="760" />
+  <img src="images/preview-installer.png" alt="RustSuite animated installer preview" width="760" />
 </p>
 
-1. Download **`RustCordSetup.exe`** (or **`RustCord_portable.exe`**) from [GitHub Releases](https://github.com/zetxxs/RustSuite/releases).
-2. Double-click **`RustCordSetup.exe`** — **no administrator rights required**.
-3. Once the animated bar finishes, **RustCord** launches automatically with shortcuts and autostart ready.
+1. Download **`RustCordSetup.exe`**, **`RustifySetup.exe`**, or **`RustTubeSetup.exe`** (or portable `*_portable.exe`) from [Releases](https://github.com/zetxxs/RustSuite/releases).
+2. Double-click the installer — **no administrator rights required**.
+3. Once the animated bar completes, the app opens ready to sign in.
 
-> **System tray tip:** right-click the small RustCord icon near the Windows clock (usually inside the **`^`** hidden icons chevron) to access *Mute*, *Deafen*, *Start with Windows*, *Check for updates*, *Open CSS folder*, and *Quit RustCord*.  
-> **Requirement:** Windows 10/11 with **Microsoft Edge WebView2 Runtime** (preinstalled on modern Windows).
-
----
-
-## Build from Source
-
-Requirements: **Rust** (`stable-x86_64-pc-windows-msvc`) and **Visual Studio 2022 C++ Build Tools**.
-
-```powershell
-# 1. Build RustCord
-cd apps/rustcord/src-tauri
-cargo test
-cargo build --release
-
-# 2. Compress binary for the animated installer
-New-Item -ItemType Directory -Path "..\installer\payload" -Force | Out-Null
-$in = [System.IO.File]::OpenRead("target\release\rustcord.exe")
-$out = [System.IO.File]::Create("..\installer\payload\rustcord.exe.gz")
-$gz = New-Object System.IO.Compression.GZipStream($out, [System.IO.Compression.CompressionLevel]::Optimal)
-$in.CopyTo($gz); $gz.Close(); $out.Close(); $in.Close()
-
-# 3. Build RustCordSetup.exe
-cd ..\installer\src-tauri
-cargo build --release
-```
+> **Requirement:** Windows 10/11 with **Microsoft Edge WebView2 Runtime** (preinstalled on Windows).
 
 ---
 
@@ -91,6 +63,6 @@ cargo build --release
 
 **RustSuite** is licensed under the **[GNU General Public License v3.0 or later (GPL-3.0-or-later)](../LICENSE)**.
 
-> **Important note on Windows SmartScreen & Antivirus:**  
-> `GPL-3.0-or-later` is an open-source license, not an Authenticode code-signing certificate. Freshly built unsigned `.exe` files may trigger a Windows SmartScreen prompt until they build reputation.  
-> All source code is open under `GPL-3.0-or-later`, reproducibly built via **GitHub Actions** ([`.github/workflows/release-rustcord.yml`](../.github/workflows/release-rustcord.yml)) with `SHA256SUMS.txt` verification, and GPL projects on GitHub can apply for free Authenticode signing through [SignPath.io](https://signpath.io/).
+> **Note on Windows SmartScreen & Antivirus:**  
+> `GPL-3.0-or-later` is an open-source license, not an Authenticode code-signing certificate. Freshly built unsigned `.exe` files may trigger a SmartScreen warning until they build reputation.  
+> All code is open source, reproducibly built via **GitHub Actions** (`.github/workflows/release-*.yml`) with **`SHA256SUMS.txt`** verification, and GPL projects on GitHub can use free Authenticode signing via [SignPath.io](https://signpath.io/).

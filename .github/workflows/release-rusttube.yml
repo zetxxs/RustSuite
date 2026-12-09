@@ -1,0 +1,77 @@
+name: Release RustTube
+
+on:
+  push:
+    tags:
+      - "rusttube-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-rusttube-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            apps/rusttube/src-tauri
+            apps/rusttube/installer/src-tauri
+
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          Set-Location apps/rusttube/src-tauri
+          cargo test
+
+      - name: Build RustTube application
+        shell: pwsh
+        run: |
+          Set-Location apps/rusttube/src-tauri
+          cargo build --release
+
+      - name: Compress payload for animated installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "apps/rusttube/installer/payload" -Force | Out-Null
+          $inStream = [System.IO.File]::OpenRead("apps/rusttube/src-tauri/target/release/rusttube.exe")
+          $outStream = [System.IO.File]::Create("apps/rusttube/installer/payload/rusttube.exe.gz")
+          $gzip = New-Object System.IO.Compression.GZipStream($outStream, [System.IO.Compression.CompressionLevel]::Optimal)
+          $inStream.CopyTo($gzip)
+          $gzip.Close()
+          $outStream.Close()
+          $inStream.Close()
+
+      - name: Build RustTubeSetup animated installer
+        shell: pwsh
+        run: |
+          Set-Location apps/rusttube/installer/src-tauri
+          cargo build --release
+
+      - name: Stage release artifacts and SHA256SUMS
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "apps/rusttube/dist" -Force | Out-Null
+          Copy-Item "apps/rusttube/installer/src-tauri/target/release/rusttube-setup.exe" "apps/rusttube/dist/RustTubeSetup.exe" -Force
+          Copy-Item "apps/rusttube/src-tauri/target/release/rusttube.exe" "apps/rusttube/dist/RustTube_portable.exe" -Force
+          Get-FileHash "apps/rusttube/dist/RustTubeSetup.exe", "apps/rusttube/dist/RustTube_portable.exe" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))" } |
+            Set-Content "apps/rusttube/dist/SHA256SUMS.txt"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/rusttube-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            apps/rusttube/dist/RustTubeSetup.exe
+            apps/rusttube/dist/RustTube_portable.exe
+            apps/rusttube/dist/SHA256SUMS.txt
+          generate_release_notes: true

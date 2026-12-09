@@ -1,0 +1,17 @@
+fn main() {
+    tauri_build::try_build(
+        tauri_build::Attributes::new().app_manifest(
+            tauri_build::AppManifest::new().commands(&[
+                "notify_app",
+                "update_title_badge",
+                "get_custom_css",
+                "win_minimize",
+                "win_toggle_maximize",
+                "win_is_maximized",
+                "win_close",
+                "win_start_dragging",
+            ]),
+        ),
+    )
+    .expect("failed to run tauri-build");
+}
