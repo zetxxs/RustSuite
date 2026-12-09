@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <img src="images/banner.png" alt="RustSuite Banner" width="100%" />
 </p>
 
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v2.1.0-5865F2?style=for-the-badge" alt="v2.1.0" />
+  <img src="https://img.shields.io/badge/Version-v2.1.1-5865F2?style=for-the-badge" alt="v2.1.1" />
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-orange?style=for-the-badge&logo=rust" alt="Rust Tauri v2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue?style=for-the-badge" alt="GPL-3.0-or-later" />
@@ -26,13 +26,13 @@
 
 ---
 
-## Downloads — Einheitliches Release [`v2.1.0`](https://github.com/zetxxs/RustSuite/releases/tag/v2.1.0)
+## Downloads — Einheitliches Release [`v2.1.1`](https://github.com/zetxxs/RustSuite/releases/tag/v2.1.1)
 
 | App | Dienst | 1-Klick-Installer | Portable | Globale Tastenkürzel | Quellcode |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.0/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.0/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
-| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.0/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.0/Rustify_portable.exe) | `Ctrl+Alt+Leertaste` / `←` `→` | [`apps/rustify`](../apps/rustify) |
-| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.0/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.0/RustTube_portable.exe) | `Ctrl+Alt+Leertaste` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
+| **RustCord** | Discord | [`RustCordSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.1/RustCordSetup.exe) | [`RustCord_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.1/RustCord_portable.exe) | `Ctrl+Shift+M` / `Ctrl+Shift+D` | [`apps/rustcord`](../apps/rustcord) |
+| **Rustify** | Spotify | [`RustifySetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.1/RustifySetup.exe) | [`Rustify_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.1/Rustify_portable.exe) | `Ctrl+Alt+Leertaste` / `←` `→` | [`apps/rustify`](../apps/rustify) |
+| **RustTube Music** | YouTube Music | [`RustTubeSetup.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.1/RustTubeSetup.exe) | [`RustTube_portable.exe`](https://github.com/zetxxs/RustSuite/releases/download/v2.1.1/RustTube_portable.exe) | `Ctrl+Alt+Leertaste` / `←` `→` | [`apps/rusttube`](../apps/rusttube) |
 
 ---
 
@@ -46,7 +46,7 @@
 
 ## Installation & Bedienung
 
-1. Laden Sie `*Setup.exe` aus [Releases (`v2.1.0`)](https://github.com/zetxxs/RustSuite/releases/tag/v2.1.0) herunter (**keine Administratorrechte nötig**).
+1. Laden Sie `*Setup.exe` aus [Releases (`v2.1.1`)](https://github.com/zetxxs/RustSuite/releases/tag/v2.1.1) herunter (**keine Administratorrechte nötig**).
 2. Der Installer richtet Verknüpfungen im **Startmenü** und auf dem **Desktop** (inkl. OneDrive) sowie den **Windows-Autostart** (`--minimized`) ein.
 3. **Infoleiste (`^`):** Ein Klick auf `×` minimiert ins Tray neben der Uhr. Rechtsklick auf das Symbol bietet Schnellsteuerung, **Updates prüfen**, `custom.css` und **Beenden**.
 4. **Eigenes App-Audio:** Jede App kennzeichnet ihre WASAPI-Sitzung (`SetDisplayName`, `SetIconPath`, `SetGroupingParam`) für den **klassischen Lautstärkemixer (`sndvol.exe`)** und bietet im Menü `•••` einen eigenen **Lautstärke-Regler (0–100%) & Stummschalter**.

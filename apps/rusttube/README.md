@@ -1,4 +1,4 @@
-﻿# RustTube Music (`apps/rusttube`) — YouTube Music en Rust
+# RustTube Music (`apps/rusttube`) — YouTube Music en Rust
 
 Cliente ligero de escritorio para **YouTube Music** construido en **Rust + Tauri v2** sobre **WebView2** (parte del ecosistema **RustSuite**).
 

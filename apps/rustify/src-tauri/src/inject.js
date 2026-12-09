@@ -179,7 +179,8 @@
     }
     navigator.mediaDevices.enumerateDevices().then((devices) => {
       const outputs = devices.filter((d) => d.kind === 'audiooutput');
-      const hasBlankLabels = outputs.some((d) => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && !d.label);
+      const realOutputs = outputs.filter((d) => d.deviceId && d.deviceId !== 'default');
+      const needsUnlock = realOutputs.length === 0 || realOutputs.some((d) => !d.label);
       sel.replaceChildren();
       const defOpt = document.createElement('option');
       defOpt.value = '';
@@ -187,8 +188,7 @@
       sel.appendChild(defOpt);
       let idx = 1;
       let foundSaved = appOutputId === '';
-      outputs.forEach((d) => {
-        if (!d.deviceId || d.deviceId === 'default') return;
+      realOutputs.forEach((d) => {
         const opt = document.createElement('option');
         opt.value = d.deviceId;
         opt.textContent = d.label || (d.deviceId === 'communications' ? 'Dispositivo de comunicaciones' : 'Dispositivo de audio ' + idx++);
@@ -202,7 +202,18 @@
         sel.appendChild(savedOpt);
       }
       sel.value = appOutputId || '';
-      if (unlockBtn) unlockBtn.style.display = hasBlankLabels ? 'inline-flex' : 'none';
+      if (unlockBtn) unlockBtn.style.display = needsUnlock ? 'inline-flex' : 'none';
+      if (needsUnlock && !window.__rsAutoUnlocked && navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'microphone' }).then((st) => {
+          if (st && st.state === 'granted' && !window.__rsAutoUnlocked) {
+            window.__rsAutoUnlocked = true;
+            navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+              stream.getTracks().forEach((t) => t.stop());
+              refreshOutputDevices();
+            }).catch(() => {});
+          }
+        }).catch(() => {});
+      }
     }).catch(() => {});
   }
 
@@ -463,7 +474,7 @@
 
       const header = document.createElement('div');
       header.className = 'rustsuite-menu-head';
-      header.textContent = 'Rustify v2.1.0';
+      header.textContent = 'Rustify v2.1.1';
       menu.appendChild(header);
 
       const audioRow = document.createElement('div');
@@ -530,8 +541,8 @@
       unlockBtn.id = 'rustify-output-unlock';
       unlockBtn.type = 'button';
       unlockBtn.className = 'rustsuite-output-unlock';
-      unlockBtn.textContent = '🔓';
-      unlockBtn.title = 'Autorizar para ver nombres reales de dispositivos';
+      unlockBtn.textContent = 'Detectar';
+      unlockBtn.title = 'Detectar dispositivos de salida de audio';
       unlockBtn.style.display = 'none';
       unlockBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -539,7 +550,9 @@
           navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
             stream.getTracks().forEach((t) => t.stop());
             refreshOutputDevices();
-          }).catch(() => {});
+          }).catch(() => {
+            invoke('reset_permissions');
+          });
         }
       });
 
@@ -691,9 +704,9 @@
         }
         .rustsuite-output-select option { background: #181818; color: #e5e7eb; }
         .rustsuite-output-unlock {
-          width: 28px; height: 28px; border: none; border-radius: 6px; padding: 0;
-          background: rgba(255,255,255,0.08); color: #e5e7eb; cursor: pointer;
-          display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 12px;
+          height: 28px; border: none; border-radius: 6px; padding: 0 8px;
+          background: rgba(29,185,84,0.22); color: #e5e7eb; cursor: pointer;
+          display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 11px; font-weight: 600;
         }
         .rustsuite-output-unlock:hover { background: #1db954; color: #05210e; }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
